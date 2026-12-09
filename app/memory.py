@@ -20,8 +20,14 @@ class ConversationStore:
         self._redis = None
         url = settings.redis_url if redis_url is None else redis_url
         if url:
-            import redis
-            self._redis = redis.Redis.from_url(url, decode_responses=True)
+            try:
+                import redis
+                client = redis.Redis.from_url(url, decode_responses=True, socket_timeout=2,
+                                              socket_connect_timeout=2)
+                client.ping()  # 연결 불가하면 메모리로 폴백 — URL 이 있어도 죽은 Redis 에 멈추지 않는다
+                self._redis = client
+            except Exception:
+                self._redis = None
 
     @property
     def backend(self) -> str:

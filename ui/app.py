@@ -101,14 +101,25 @@ def boot_api() -> str:
             kill_listener(port)
     time.sleep(2.0)
 
+    # Streamlit Secrets 다리: secrets 는 환경변수가 아니라 st.secrets 로만 들어오므로
+    # 자식 프로세스(FastAPI·인가 서버)가 읽을 수 있게 env 로 복사한다. 로컬에 파일이 없으면 조용히 넘어간다.
+    env = dict(os.environ)
+    try:
+        for key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "REDIS_URL", "DATABASE_URL",
+                    "NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD"):
+            if key not in env and st.secrets.get(key):
+                env[key] = str(st.secrets[key])
+    except Exception:
+        pass
+
     log = open(root / ".api_boot.log", "ab")
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     subprocess.Popen([sys.executable, "-m", "uvicorn", "app.aserver:app",
                       "--host", "127.0.0.1", "--port", str(urlparse(AS_URL).port or 8001)],
-                     cwd=str(root), stdout=log, stderr=log, creationflags=flags)
+                     cwd=str(root), stdout=log, stderr=log, creationflags=flags, env=env)
     subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
                       "--host", "127.0.0.1", "--port", str(url.port or 8000)],
-                     cwd=str(root), stdout=log, stderr=log, creationflags=flags)
+                     cwd=str(root), stdout=log, stderr=log, creationflags=flags, env=env)
     for _ in range(150):
         api_h, as_h = health(API), health(AS_URL)
         if build_of(api_h) == build_of(as_h) == mine:

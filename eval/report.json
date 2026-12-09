@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generated_at": "2026-12-10T01:56:45",
+    "generated_at": "2026-12-10T02:26:26",
     "model": "gemini-2.5-flash",
     "embedder": "hash-768 (mock)",
     "golden_size": 30,
@@ -13,7 +13,7 @@
     "refusal_accuracy": 1.0,
     "leak_count": 0,
     "pii_in_index": 0,
-    "seconds": 20.8,
+    "seconds": 20.15,
     "quality_gate": {
       "faithfulness": {
         "value": 0.88,

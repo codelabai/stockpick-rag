@@ -14,7 +14,6 @@ load_dotenv(ROOT / ".env")
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path = ROOT / "data"
-    jwt_secret: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-32bytes!!"))
     jwt_minutes: int = 120
     gemini_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     openai_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
