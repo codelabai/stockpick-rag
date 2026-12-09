@@ -367,6 +367,10 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m streamlit run ui/app.py --server.port 8501 # 터미널 2
 ```
 
+**Streamlit 단독 실행도 가능**: 화면 프로세스가 API를 자동으로 자식 프로세스로 기동합니다(`boot_api()`). 수업에서는 두 터미널 구조를 그대로 쓰는 것이 아키텍처 이해에 좋습니다.
+
+**Streamlit Community Cloud 배포**: 저장소를 GitHub에 push한 뒤 진입점을 `stockpick-rag/streamlit_app.py`로 지정하면 됩니다. 클라우드에서도 FastAPI가 자식 프로세스로 실제 기동되어 JWT·SSE·Rate Limiting이 그대로 동작합니다. 절차와 파일 규칙은 [docs/06_배포.md](docs/06_배포.md) 6.1-C절 참고.
+
 **Docker**: `docker compose up --build` (api·ui·redis, healthcheck 순서 기동)
 
 시연 계정 (비밀번호 `demo1234`): `kim.pb` 김모란(PB) · `lee.analyst` 이오리(애널리스트) · `park.comp` 박미금(준법감시)
@@ -399,6 +403,7 @@ stockpick-rag/
 ├─ tests/            pytest 30개                                  (최강남)
 ├─ data/             가상 문서 8종 + manifest.json                (이오리)
 ├─ docs/             단계별 문서 + 화면 캡처
+├─ streamlit_app.py  Streamlit Cloud 배포용 진입점                (홍기흥)
 └─ run.bat · Dockerfile · docker-compose.yml · requirements.txt
 ```
 

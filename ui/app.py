@@ -18,6 +18,46 @@ API = os.getenv("API_URL", "http://localhost:8000")
 st.set_page_config(page_title="STOCKPICK Research Desk", page_icon="▲", layout="wide")
 st.markdown(f"<style>{(Path(__file__).parent / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
+
+@st.cache_resource
+def boot_api() -> str:
+    """API 가 없으면 uvicorn 을 자식 프로세스로 띄운다. 프로세스당 한 번만 실행된다.
+
+    Streamlit Cloud 처럼 프로세스를 하나만 띄울 수 있는 환경에서도 FastAPI 백엔드가
+    실제로 HTTP 로 동작하도록 하기 위한 기동기다. API_URL 이 localhost 가 아니면
+    (외부 API 서버를 쓰는 경우) 아무것도 하지 않는다.
+    """
+    import subprocess
+    import sys
+    import time
+    from urllib.parse import urlparse
+
+    try:
+        httpx.get(f"{API}/health", timeout=1.5)
+        return "already-running"
+    except httpx.HTTPError:
+        pass
+    url = urlparse(API)
+    if url.hostname not in ("localhost", "127.0.0.1") or os.getenv("STOCKPICK_NO_SPAWN"):
+        return "external-or-disabled"
+    root = Path(__file__).resolve().parent.parent
+    log = open(root / ".api_boot.log", "ab")
+    subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app",
+         "--host", "127.0.0.1", "--port", str(url.port or 8000)],
+        cwd=str(root), stdout=log, stderr=log,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+    for _ in range(100):
+        try:
+            httpx.get(f"{API}/health", timeout=1.0)
+            return "spawned"
+        except httpx.HTTPError:
+            time.sleep(0.2)
+    return "failed"
+
+
+st.session_state.setdefault("api_boot", boot_api())
+
 PERSONAS = [
     {"username": "kim.pb", "name": "김모란", "dept": "강남PB센터 · PB", "color": "#3d8bff", "initial": "김",
      "can": ["발간 리서치·공시·시황", "투자권유 준칙·정보교류차단 규정", "PB센터 고객 상담 메모"],
@@ -157,7 +197,9 @@ def do_login(username: str, password: str):
     try:
         r = httpx.post(f"{API}/auth/login", json={"username": username, "password": password}, timeout=10)
     except httpx.HTTPError:
-        st.error(f"API 서버({API})에 연결할 수 없습니다. 먼저 `uvicorn app.main:app` 을 실행하세요.")
+        hint = "자동 기동에 실패했습니다. `.api_boot.log` 를 확인하세요." if ss.get("api_boot") == "failed" \
+            else "먼저 `uvicorn app.main:app` 을 실행하세요."
+        st.error(f"API 서버({API})에 연결할 수 없습니다. {hint}")
         return
     if r.status_code != 200:
         st.error(r.json().get("detail", "로그인 실패"))
