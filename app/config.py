@@ -1,0 +1,28 @@
+"""환경 설정. (Day006 프로젝트 구조, Day007 설정 주입)"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+
+
+@dataclass(frozen=True)
+class Settings:
+    data_dir: Path = ROOT / "data"
+    jwt_secret: str = field(default_factory=lambda: os.getenv("JWT_SECRET", "dev-only-secret-change-me-32bytes!!"))
+    jwt_minutes: int = 120
+    gemini_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    openai_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
+    redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
+    rate_limit_per_min: int = 30
+    chunk_max_chars: int = 220
+    top_k: int = 4
+    min_evidence: float = 0.30
+
+
+settings = Settings()
