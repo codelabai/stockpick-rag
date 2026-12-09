@@ -1,28 +1,47 @@
-"""인증·인가: 비밀번호 해시, JWT 발급·검증, 역할 주입. (Day007 의존성 주입, Day009 토큰 인증, Day022 인증 실패 테스트)
+"""리소스 서버 측 토큰 검증. (Day011 PRM, Day012 audience 검증, Day016 scope challenge)
 
-RAG 프로젝트 단계에서는 사내 계정 로그인 + JWT(HS256) 로 단순화했다.
-최종 프로젝트(stockpick)에서 OAuth 2.1 + PKCE, MCP 인가(Day011~017)로 확장한다.
+인가 서버(app.aserver)가 RS256 으로 서명한 토큰을 공개키(JWKS)로 검증한다.
+서명 비밀키는 인가 서버만 가지므로, 이 서버가 탈취돼도 토큰을 위조할 수 없다.
+
+검증 실패는 TokenError 로 구분해 올리고, 엔드포인트가 OAuth 챌린지 응답으로 바꾼다:
+- 401 invalid_token: 토큰이 없거나·만료·위조·aud 불일치 (Day013 confused deputy 차단의 핵심)
+- 403 insufficient_scope: 토큰은 정상이지만 필요한 scope 가 없음 — 필요 scope 를 힌트로 실어 보낸다
 """
 from __future__ import annotations
 
-import hashlib
-import hmac
 import time
 from dataclasses import dataclass
 
+import httpx
 import jwt
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt import PyJWK
 
 from .config import settings
 
-ISSUER = "stockpick-rag"
-AUDIENCE = "stockpick-rag-api"
-_SALT = b"stockpick-demo-salt"
+_jwks_cache: dict = {"fetched_at": 0.0, "keys": {}}
+JWKS_TTL = 300
 
 
-def hash_pw(pw: str) -> str:
-    return hashlib.pbkdf2_hmac("sha256", pw.encode(), _SALT, 100_000).hex()
+def _fetch_jwks() -> dict:
+    """인가 서버의 JWKS 에서 공개키를 가져온다. 캐시하며, 가져올 수 없으면 캐시라도 쓴다."""
+    if time.time() - _jwks_cache["fetched_at"] < JWKS_TTL and _jwks_cache["keys"]:
+        return _jwks_cache["keys"]
+    r = httpx.get(f"{settings.as_url}/jwks.json", timeout=5)
+    r.raise_for_status()
+    keys = {k["kid"]: PyJWK.from_dict(k) for k in r.json()["keys"]}
+    _jwks_cache.update(fetched_at=time.time(), keys=keys)
+    return keys
+
+
+def inject_test_keys(keys: dict) -> None:
+    """테스트에서 프로세스 내 인가 서버의 공개키를 직접 심는다(공개키는 공개값이라 민감 정보가 아니다)."""
+    _jwks_cache.update(fetched_at=time.time(), keys=keys)
+
+
+class TokenError(Exception):
+    def __init__(self, error: str, desc: str, status: int = 401, scope: str = ""):
+        super().__init__(desc)
+        self.error, self.desc, self.status, self.scope = error, desc, status, scope
 
 
 @dataclass(frozen=True)
@@ -31,50 +50,34 @@ class User:
     name: str
     role: str
     dept: str
+    scope: frozenset
 
 
-# 시연용 계정 (비밀번호는 모두 demo1234). 실제 서비스는 사내 SSO/OIDC 로 대체한다.
-USERS = {
-    "kim.pb": (User("kim.pb", "김모란", "pb", "강남PB센터"), hash_pw("demo1234")),
-    "lee.analyst": (User("lee.analyst", "이오리", "analyst", "리서치센터"), hash_pw("demo1234")),
-    "park.comp": (User("park.comp", "박미금", "compliance", "준법감시팀"), hash_pw("demo1234")),
-}
 ROLE_LABEL = {"pb": "PB(자산관리)", "analyst": "리서치 애널리스트", "compliance": "준법감시"}
 
 
-def authenticate(username: str, password: str) -> User | None:
-    rec = USERS.get(username)
-    if rec and hmac.compare_digest(rec[1], hash_pw(password)):
-        return rec[0]
-    return None
-
-
-def create_token(user: User, minutes: int | None = None) -> str:
-    now = int(time.time())
-    payload = {"sub": user.username, "role": user.role, "name": user.name, "iss": ISSUER, "aud": AUDIENCE,
-               "iat": now, "exp": now + 60 * (minutes or settings.jwt_minutes)}
-    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
-
-
-bearer = HTTPBearer(auto_error=False)
-
-
-def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer)) -> User:
-    def fail(msg: str):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, msg, headers={"WWW-Authenticate": "Bearer"})
-
-    if cred is None:
-        fail("로그인이 필요합니다")
+def verify(token: str, required_scopes: set[str] | None = None) -> User:
+    """RS256 서명·iss·aud·만료·scope 를 검증해 사용자를 돌려준다."""
     try:
-        data = jwt.decode(cred.credentials, settings.jwt_secret, algorithms=["HS256"],
-                          audience=AUDIENCE, issuer=ISSUER)
+        keys = _fetch_jwks()
+    except (httpx.HTTPError, KeyError):
+        raise TokenError("server_error", "인가 서버의 공개키를 가져올 수 없습니다", 503) from None
+    try:
+        header = jwt.get_unverified_header(token)
+        key = keys.get(header.get("kid"), next(iter(keys.values()), None))
+        data = jwt.decode(token, key.key, algorithms=["RS256"], audience=settings.resource_uri,
+                          issuer=settings.as_url)
     except jwt.ExpiredSignatureError:
-        fail("토큰이 만료되었습니다")
+        raise TokenError("invalid_token", "토큰이 만료되었습니다") from None
     except jwt.InvalidAudienceError:
-        fail("이 API 용 토큰이 아닙니다")
-    except jwt.InvalidTokenError:
-        fail("유효하지 않은 토큰입니다")
-    rec = USERS.get(data["sub"])
-    if not rec or rec[0].role != data.get("role"):
-        fail("계정 정보가 바뀌었습니다. 다시 로그인하세요")
-    return rec[0]
+        # 이 서버용으로 발급되지 않은 토큰은 절대 받지 않는다 — 토큰 무단 전달(confused deputy) 차단
+        raise TokenError("invalid_token", "이 API 용으로 발급된 토큰이 아닙니다(aud 불일치)") from None
+    except jwt.InvalidTokenError as e:
+        raise TokenError("invalid_token", f"유효하지 않은 토큰입니다: {e}") from None
+    scope = frozenset(data.get("scope", "").split())
+    missing = (required_scopes or set()) - scope
+    if missing:
+        need = " ".join(sorted((required_scopes or set()) | scope))
+        raise TokenError("insufficient_scope", f"이 작업에는 추가 권한이 필요합니다: {' '.join(sorted(missing))}",
+                         403, need)
+    return User(data["sub"], data.get("name", data["sub"]), data.get("role", ""), data.get("dept", ""), scope)

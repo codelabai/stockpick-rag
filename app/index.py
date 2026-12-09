@@ -60,6 +60,7 @@ class KnowledgeIndex:
         self.chunks: list[Chunk] = []
         self.docs: dict[str, DocInfo] = {}
         self.bm25: BM25 | None = None
+        self.graph = None  # KnowledgeGraph — build 후 채워진다
 
     async def _load_doc(self, meta: dict) -> tuple[DocInfo, list[Chunk]]:
         path = self.data_dir / meta["path"]
@@ -92,6 +93,8 @@ class KnowledgeIndex:
         for c in self.chunks:
             c.vector = self.embedder.embed(f"{c.title} {c.heading} {c.text}")
         self.bm25 = BM25([f"{c.title} {c.heading} {c.text}" for c in self.chunks])
+        from .graph import build_graph  # 순환 참조 방지를 위해 지연 import
+        self.graph = build_graph(self.chunks)  # Day036~037: 벡터 인덱스와 같은 chunk_id 를 근거로 쓰는 그래프
         return self
 
     def build(self) -> "KnowledgeIndex":

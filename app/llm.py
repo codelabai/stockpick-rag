@@ -31,6 +31,29 @@ def build_prompt(question: str, sources: list[str]) -> str:
     return f"[출처]\n{ctx}\n\n[질문]\n{question}\n\n[답변]"
 
 
+ENDINGS = re.compile(r"(인가요|인가|이야|야|나요|까|는지|은지|인지|줘|세요|어요|아요|여쭤|죠|니|냐|뭐야|어때|었어|였어|어|은|는|을|를|이|가)\s*[?？!。.]*$")
+WH_WORDS = re.compile(r"(얼마나|얼마|무엇|뭐|어디|언제|어떻게|왜|누구|어떤 것|어떤게|뭔가요)(였어|었어|인가요|인가|야|나요|까|는지|은지|인지|어)?\s*[?？!。.]*\s*$")
+
+
+def strip_endings(text: str) -> str:
+    """문장 끝의 의문 어미·조사 꼬리를 벗겨 주제만 남긴다."""
+    topic = WH_WORDS.sub("", text.strip()).strip()  # 의문사는 주제가 아니라서 통째로 뺀다
+    for _ in range(3):
+        stripped = ENDINGS.sub("", topic).strip()
+        if stripped == topic:
+            break
+        topic = stripped
+    return topic
+
+
+def echo_frame(question: str) -> str:
+    """질문의 주제를 그대로 되울리는 첫 문장. 답변이 질문에 직접 답하고 있다는 것을 보여 준다."""
+    topic = strip_endings(question)
+    if len(topic) < 2:
+        return "사내 자료에서 확인한 내용입니다."
+    return f"{topic}에 대해 사내 자료에서 확인한 내용입니다."
+
+
 class MockLLM:
     name = "mock-extractive"
     GENERIC = {"얼마", "얼마야", "얼마나", "내용", "무엇", "언제", "누구", "어디", "이유", "알려줘", "정리", "요약",
@@ -50,11 +73,29 @@ class MockLLM:
             return [f"{heading}: {main} (공시일 {date.group(1) if date else '-'})"]
         return [s for s in split_sentences(body) if not s.startswith("작성:")]
 
+    PARTICLES = re.compile(r"(에서|으로|은|는|이|가|을|를|의|에|로|도|만|처럼|부터|까지)$")
+
+    @classmethod
+    def stem(cls, word: str) -> str:
+        """조사를 떼낸 어간. '매출은' → '매출' — OCR 정규화의 '매출(賣上)' 같은 형태와도 맞게 한다."""
+        prev = None
+        while prev != word and len(word) >= 2:
+            prev = word
+            word = cls.PARTICLES.sub("", word)
+        return word
+
+    YEAR_RE = re.compile(r"\d{4}(?=년)")
+
     def answer(self, question: str, sources: list[str]) -> str:
         aliases = {a for _, al in COMPANIES.values() for a in al}
-        topic = [w for w in words(question) if len(w) >= 2 and w not in aliases and w not in self.GENERIC]
+        topic = []
+        for w in words(question):
+            w = self.stem(w)
+            if len(w) >= 2 and w not in aliases and w not in self.GENERIC:
+                topic.append(w)
         topic_grams = set(bigrams(" ".join(topic)))
         q_grams = set(bigrams(question))
+        q_years = set(self.YEAR_RE.findall(question))
         scored = []
         for n, src in enumerate(sources, 1):
             heading, body = self._body(src)
@@ -66,6 +107,11 @@ class MockLLM:
                 if not topical:
                     continue
                 score = len(q_grams & g) / max(len(q_grams), 1) + 0.3 * sum(w in ctx for w in topic)
+                # 질문에 연도가 있는데 문장의 연도가 하나도 겹치지 않으면 시제가 다른 문장이다
+                if q_years:
+                    s_years = set(self.YEAR_RE.findall(ctx))
+                    if s_years and not (q_years & s_years):
+                        score *= 0.3
                 scored.append((score - pos * 0.01, n, pos, sent))
         if not scored:
             return NOT_FOUND
@@ -78,7 +124,7 @@ class MockLLM:
             picked.append((n, pos, sent))
         picked.sort(key=lambda x: (x[0], x[1]))
         lines = [f"- {sent} [{n}]" for n, _, sent in picked]
-        return "\n".join(["사내 자료에서 확인한 내용입니다.", *lines])
+        return "\n".join([echo_frame(question), *lines])
 
 
 class RemoteLLM:

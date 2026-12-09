@@ -8,51 +8,62 @@ import html
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import httpx
 import pandas as pd
 import streamlit as st
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # app.pkce 등 프로젝트 모듈을 쓰기 위함
+
 API = os.getenv("API_URL", "http://localhost:8000")
+AS_URL = os.getenv("AS_URL", "http://127.0.0.1:8001")  # OAuth 2.1 인가 서버
 st.set_page_config(page_title="STOCKPICK Research Desk", page_icon="▲", layout="wide")
 st.markdown(f"<style>{(Path(__file__).parent / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 
 @st.cache_resource
 def boot_api() -> str:
-    """API 가 없으면 uvicorn 을 자식 프로세스로 띄운다. 프로세스당 한 번만 실행된다.
+    """API·인가 서버가 없으면 uvicorn 자식 프로세스로 띄운다. 프로세스당 한 번만 실행된다.
 
-    Streamlit Cloud 처럼 프로세스를 하나만 띄울 수 있는 환경에서도 FastAPI 백엔드가
-    실제로 HTTP 로 동작하도록 하기 위한 기동기다. API_URL 이 localhost 가 아니면
-    (외부 API 서버를 쓰는 경우) 아무것도 하지 않는다.
+    Streamlit Cloud 처럼 프로세스를 하나만 띄울 수 있는 환경에서도 FastAPI 백엔드와
+    OAuth 인가 서버가 실제로 HTTP 로 동작하도록 하기 위한 기동기다. API_URL 이 localhost 가
+    아니면(외부 서버를 쓰는 경우) 아무것도 하지 않는다.
     """
     import subprocess
     import sys
     import time
     from urllib.parse import urlparse
 
-    try:
-        httpx.get(f"{API}/health", timeout=1.5)
+    def alive(url: str) -> bool:
+        try:
+            httpx.get(f"{url}/health", timeout=1.5)
+            return True
+        except httpx.HTTPError:
+            return False
+
+    if alive(API) and alive(AS_URL):
         return "already-running"
-    except httpx.HTTPError:
-        pass
     url = urlparse(API)
     if url.hostname not in ("localhost", "127.0.0.1") or os.getenv("STOCKPICK_NO_SPAWN"):
         return "external-or-disabled"
     root = Path(__file__).resolve().parent.parent
     log = open(root / ".api_boot.log", "ab")
-    subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app",
-         "--host", "127.0.0.1", "--port", str(url.port or 8000)],
-        cwd=str(root), stdout=log, stderr=log,
-        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+    flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    if not alive(AS_URL):
+        as_port = urlparse(AS_URL).port or 8001
+        subprocess.Popen([sys.executable, "-m", "uvicorn", "app.aserver:app",
+                          "--host", "127.0.0.1", "--port", str(as_port)],
+                         cwd=str(root), stdout=log, stderr=log, creationflags=flags)
+    if not alive(API):
+        subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
+                          "--host", "127.0.0.1", "--port", str(url.port or 8000)],
+                         cwd=str(root), stdout=log, stderr=log, creationflags=flags)
     for _ in range(100):
-        try:
-            httpx.get(f"{API}/health", timeout=1.0)
+        if alive(API) and alive(AS_URL):
             return "spawned"
-        except httpx.HTTPError:
-            time.sleep(0.2)
+        time.sleep(0.2)
     return "failed"
 
 
@@ -193,19 +204,74 @@ def login_view():
                 unsafe_allow_html=True)
 
 
+REDIRECT_URI = "http://localhost:8501/callback"  # 인가 서버에 등록된 값과 정확히 일치해야 한다
+CLIENT_ID = "stockpick-ui"
+RESOURCE = os.getenv("RESOURCE_URI", "https://stockpick-rag.local/api")
+
+
+def oauth_login(username: str, password: str, scope: str = "research:read") -> dict:
+    """OAuth 2.1 인가 코드 + PKCE 흐름 (Day009). 각 단계를 기록해 화면에 보여 준다.
+
+    데모 단순화: 실제 운영에서는 브라우저가 인가 서버의 로그인 페이지로 리다이렉트되고
+    클라이언트는 비밀번호를 볼 수 없다. 여기서는 Streamlit Cloud 의 단일 포트 제약 때문에
+    백엔드가 사용자 에이전트 역할을 겸한다. 흐름 자체(code·verifier·state·aud 바인딩)는 스펙 그대로다.
+    """
+    import secrets as _secrets
+
+    import jwt as _jwt
+
+    from app.pkce import make_challenge, make_verifier
+
+    steps = []
+    verifier = make_verifier()
+    challenge = make_challenge(verifier)
+    state = _secrets.token_urlsafe(12)
+    steps.append(f"1. PKCE verifier 생성 → challenge(S256) = {challenge[:18]}…")
+
+    # ① 인가 코드 요청 — 리다이렉트를 따라가지 않고 Location 에서 코드를 읽는다(백엔드가 사용자 에이전트 겸임)
+    r = httpx.post(f"{AS_URL}/authorize", follow_redirects=False, timeout=10,
+                   data={"response_type": "code", "client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI,
+                         "code_challenge": challenge, "code_challenge_method": "S256", "state": state,
+                         "scope": scope, "resource": RESOURCE, "username": username, "password": password})
+    if r.status_code != 302:
+        detail = r.json().get("detail", {})
+        if isinstance(detail, dict):
+            raise PermissionError(detail.get("error_description") or detail.get("error") or "인가 실패")
+        raise PermissionError(str(detail) or "인가 실패")
+    loc = httpx.URL(r.headers["location"])
+    code = loc.params.get("code", "")
+    if loc.params.get("state") != state or not code:
+        raise PermissionError("state 불일치 또는 코드 없음 — CSRF 가능성으로 중단합니다")
+    steps.append(f"2. 인가 서버가 인가 코드 발급 → code = {code[:14]}… (1회용·60초)")
+
+    # ② 코드 + verifier 를 토큰으로 교환 — verifier 가 없으면 코드를 가로채도 무용지물
+    r = httpx.post(f"{AS_URL}/token", timeout=10,
+                   data={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT_URI,
+                         "client_id": CLIENT_ID, "code_verifier": verifier, "resource": RESOURCE})
+    if r.status_code != 200:
+        raise PermissionError(f"토큰 교환 실패: {r.json().get('detail')}")
+    data = r.json()
+    claims = _jwt.decode(data["access_token"], options={"verify_signature": False})
+    steps.append(f"3. verifier 검증 통과 → 토큰 발급 (RS256, aud={claims.get('aud')}, scope={claims.get('scope')})")
+    user = {"username": claims["sub"], "name": claims["name"], "role": claims["role"], "dept": claims["dept"],
+            "role_label": {"pb": "PB(자산관리)", "analyst": "리서치 애널리스트", "compliance": "준법감시"}[claims["role"]],
+            "scope": claims.get("scope", "")}
+    return {"token": data["access_token"], "user": user, "steps": steps}
+
+
 def do_login(username: str, password: str):
     try:
-        r = httpx.post(f"{API}/auth/login", json={"username": username, "password": password}, timeout=10)
+        result = oauth_login(username, password)
     except httpx.HTTPError:
         hint = "자동 기동에 실패했습니다. `.api_boot.log` 를 확인하세요." if ss.get("api_boot") == "failed" \
-            else "먼저 `uvicorn app.main:app` 을 실행하세요."
-        st.error(f"API 서버({API})에 연결할 수 없습니다. {hint}")
+            else "먼저 `uvicorn app.aserver:app --port 8001` 과 `uvicorn app.main:app` 을 실행하세요."
+        st.error(f"인가 서버({AS_URL})에 연결할 수 없습니다. {hint}")
         return
-    if r.status_code != 200:
-        st.error(r.json().get("detail", "로그인 실패"))
+    except PermissionError as e:
+        st.error(str(e))
         return
-    data = r.json()
-    ss.token, ss.user, ss.messages, ss.trace = data["access_token"], data["user"], [], None
+    ss.token, ss.user, ss.messages, ss.trace = result["token"], result["user"], [], None
+    ss.oauth_steps = result["steps"]
     st.rerun()
 
 
@@ -237,6 +303,10 @@ def sidebar():
         for q in QUICK[u["role"]]:
             if st.button(q, key=f"q-{q}", use_container_width=True):
                 ss.pending = q
+        if ss.get("oauth_steps"):
+            with st.expander("OAuth 2.1 + PKCE 인증 흐름"):
+                for step in ss.oauth_steps:
+                    st.caption(step)
         st.divider()
         c1, c2 = st.columns(2)
         if c1.button("대화 지우기", use_container_width=True):

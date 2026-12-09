@@ -1,34 +1,58 @@
 {
   "summary": {
-    "generated_at": "2026-12-09T23:04:09",
+    "generated_at": "2026-12-10T01:30:14",
     "model": "mock-extractive",
     "embedder": "hash-768 (mock)",
-    "golden_size": 25,
-    "passed": 25,
-    "faithfulness": 1.0,
-    "answer_relevancy": 1.0,
-    "context_recall": 1.0,
-    "context_precision": 0.925,
+    "golden_size": 30,
+    "passed": 30,
+    "faithfulness": 0.88,
+    "answer_relevancy": 0.942,
+    "context_recall": 0.947,
+    "context_precision": 1.0,
+    "keyword_coverage": 1.0,
     "refusal_accuracy": 1.0,
     "leak_count": 0,
     "pii_in_index": 0,
-    "seconds": 0.31
+    "seconds": 0.76,
+    "quality_gate": {
+      "faithfulness": {
+        "value": 0.88,
+        "target": 0.85,
+        "pass": true
+      },
+      "answer_relevancy": {
+        "value": 0.942,
+        "target": 0.85,
+        "pass": true
+      },
+      "context_precision": {
+        "value": 1.0,
+        "target": 0.85,
+        "pass": true
+      },
+      "context_recall": {
+        "value": 0.947,
+        "target": 0.85,
+        "pass": true
+      },
+      "all_pass": true
+    }
   },
   "retrieval_comparison": {
     "BM25 단독": {
-      "top1": 1.0,
+      "top1": 0.96,
       "recall@4": 1.0
     },
     "벡터 단독": {
-      "top1": 0.95,
+      "top1": 0.88,
       "recall@4": 1.0
     },
-    "하이브리드(RRF)": {
-      "top1": 1.0,
+    "하이브리드(BM25+벡터)": {
+      "top1": 0.96,
       "recall@4": 1.0
     },
-    "하이브리드+리랭킹": {
-      "top1": 1.0,
+    "하이브리드+그래프+리랭킹": {
+      "top1": 0.96,
       "recall@4": 1.0
     }
   },
@@ -38,17 +62,20 @@
       "role": "pb",
       "question": "한빛반도체 실적 개선 요인은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 첫째, 데이터센터 고객사의 AI 서버 투자가 이어지며 HBM 주문이 2027년 3분기까지 확보되었다. [1]\n- 둘째, 범용 D램 가격이 전 분기 대비 6% 반등하여 재고 평가 손실이 줄었다. [1]\n- HBM 중심의 제품 구조 개선이 계속되고 있어 실적 회복 흐름은 유효하다고 판단한다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "한빛반도체 실적 개선 요인에 대해 사내 자료에서 확인한 내용입니다.\n- 첫째, 데이터센터 고객사의 AI 서버 투자가 이어지며 HBM 주문이 2027년 3분기까지 확보되었다. [1]\n- 둘째, 범용 D램 가격이 전 분기 대비 6% 반등하여 재고 평가 손실이 줄었다. [1]\n- HBM 중심의 제품 구조 개선이 계속되고 있어 실적 회복 흐름은 유효하다고 판단한다. [2]\n- 한빛반도체 2024년 사업보고서(□□□간). [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-HANBIT#2.0",
-        "RPT-HANBIT#5.0"
+        "RPT-HANBIT#5.0",
+        "RPT-HANBIT-2024#0.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -56,16 +83,18 @@
       "role": "pb",
       "question": "한빛반도체 리스크 요인은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 환율이 1,250원 아래로 내려가면 수출 단가 하락으로 영업이익이 약 3% 줄어들 수 있다. [1]\n- 미국의 반도체 장비 수출 규제가 강화되면 중국 우시 공장의 장비 교체 일정이 늦어질 수 있다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "한빛반도체 리스크 요인에 대해 사내 자료에서 확인한 내용입니다.\n- 환율이 1,250원 아래로 내려가면 수출 단가 하락으로 영업이익이 약 3% 줄어들 수 있다. [1]\n- 미국의 반도체 장비 수출 규제가 강화되면 중국 우시 공장의 장비 교체 일정이 늦어질 수 있다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-HANBIT#3.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -73,17 +102,19 @@
       "role": "pb",
       "question": "한빛반도체 1분기 매출 전망은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 한빛반도체의 2027년 1분기 매출은 4조 2천억 원으로 전 분기 대비 12% 증가할 것으로 추정한다. [1]\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "한빛반도체 1분기 매출 전망에 대해 사내 자료에서 확인한 내용입니다.\n- 한빛반도체의 2027년 1분기 매출은 4조 2천억 원으로 전 분기 대비 12% 증가할 것으로 추정한다. [1]\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-HANBIT#1.0",
         "DIS-2027Q1#0.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 0.5,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -91,16 +122,18 @@
       "role": "pb",
       "question": "HBM 공급계약 금액은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "HBM 공급계약 금액에 대해 사내 자료에서 확인한 내용입니다.\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "DIS-2027Q1#0.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 0.667,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -108,17 +141,20 @@
       "role": "pb",
       "question": "청주 3공장 시설투자 규모는?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 한빛반도체(900010) 시설투자: 청주 3공장 HBM 라인 증설에 2조 4,000억 원 투자 결정, 투자기간 2027-04 ~ 2028-06 (공시일 2027-03-18) [1]\n- 셋째, 청주 3공장의 수율이 82%에서 89%로 개선되어 원가가 낮아졌다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "청주 3공장 시설투자 규모에 대해 사내 자료에서 확인한 내용입니다.\n- 한빛반도체(900010) 시설투자: 청주 3공장 HBM 라인 증설에 2조 4,000억 원 투자 결정, 투자기간 2027-04 ~ 2028-06 (공시일 2027-03-18) [1]\n- 셋째, 청주 3공장의 수율이 82%에서 89%로 개선되어 원가가 낮아졌다. [2]\n- 청주 1·2공장에서 HBM을 생산하며, 3공장 증설이 완료되면 생□□□능력이 2배로 □□□어□□□다. [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "DIS-2027Q1#1.0",
-        "RPT-HANBIT#2.0"
+        "RPT-HANBIT#2.0",
+        "RPT-HANBIT-2024#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 0.5,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -126,16 +162,18 @@
       "role": "pb",
       "question": "누리배터리 투자의견 하향 이유는?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 북미 고객사의 신차 출시가 2028년으로 미뤄지면서 2027년 출하량 전망을 15% 낮췄다. [1]\n- 투자의견을 매수에서 중립으로 하향하였다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "누리배터리 투자의견 하향 이유에 대해 사내 자료에서 확인한 내용입니다.\n- 북미 고객사의 신차 출시가 2028년으로 미뤄지면서 2027년 출하량 전망을 15% 낮췄다. [1]\n- 투자의견을 매수에서 중립으로 하향하였다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-NURI#3.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -143,17 +181,19 @@
       "role": "pb",
       "question": "누리배터리 헝가리 공장 가동률은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 헝가리 공장의 가동률이 61%에 머물러 고정비 부담이 커졌다. [1]\n- 분기별 헝가리 공장 가동률, 북미 보조금 정책 변화, LFP 양산 일정이 주요 점검 지표이다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "누리배터리 헝가리 공장 가동률에 대해 사내 자료에서 확인한 내용입니다.\n- 헝가리 공장의 가동률이 61%에 머물러 고정비 부담이 커졌다. [1]\n- 분기별 헝가리 공장 가동률, 북미 보조금 정책 변화, LFP 양산 일정이 주요 점검 지표이다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-NURI#2.0",
         "RPT-NURI#4.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -161,16 +201,18 @@
       "role": "pb",
       "question": "누리배터리 유상증자 규모는?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 누리배터리(900020) 유상증자 결정: LFP 라인 투자 재원 마련을 위해 1조 원 규모 주주배정 유상증자 결정 (공시일 2027-03-10) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "누리배터리 유상증자 규모에 대해 사내 자료에서 확인한 내용입니다.\n- 누리배터리(900020) 유상증자 결정: LFP 라인 투자 재원 마련을 위해 1조 원 규모 주주배정 유상증자 결정 (공시일 2027-03-10) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "DIS-2027Q1#3.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
+      "faithfulness": 0.0,
       "answer_relevancy": 1.0,
-      "faithfulness": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -178,16 +220,18 @@
       "role": "pb",
       "question": "온새미로푸드 배당금은 얼마야?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 온새미로푸드(900050) 현금배당 결정: 보통주 1주당 1,500원 결산 현금배당 결정, 시가배당률 3.1% (공시일 2027-03-15) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "온새미로푸드 배당금에 대해 사내 자료에서 확인한 내용입니다.\n- 온새미로푸드(900050) 현금배당 결정: 보통주 1주당 1,500원 결산 현금배당 결정, 시가배당률 3.1% (공시일 2027-03-15) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "DIS-2027Q1#6.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 0.667,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -195,17 +239,19 @@
       "role": "pb",
       "question": "다온모빌리티 신규 사업은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 다온모빌리티(900040) 신규 사업: 국토교통부 자율주행 셔틀 시범사업 사업자로 선정, 사업기간 2년 (공시일 2027-03-24) [1]\n- 다온모빌리티(900040)는 자율주행 셔틀 시범사업 선정 소식에 4.5% 올랐다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "다온모빌리티 신규 사업에 대해 사내 자료에서 확인한 내용입니다.\n- 다온모빌리티(900040) 신규 사업: 국토교통부 자율주행 셔틀 시범사업 사업자로 선정, 사업기간 2년 (공시일 2027-03-24) [1]\n- 다온모빌리티(900040)는 자율주행 셔틀 시범사업 선정 소식에 4.5% 올랐다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "DIS-2027Q1#5.0",
         "NEWS-0325#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -213,16 +259,18 @@
       "role": "pb",
       "question": "3월 25일 코스피 마감 지수는?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 코스피는 외국인 순매수에 힘입어 1.2% 상승한 3,184포인트로 마감하였다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "3월 25일 코스피 마감 지수에 대해 사내 자료에서 확인한 내용입니다.\n- 코스피는 외국인 순매수에 힘입어 1.2% 상승한 3,184포인트로 마감하였다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "NEWS-0325#0.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -230,16 +278,18 @@
       "role": "pb",
       "question": "안정추구형 고객에게 어떤 상품을 안내해야 해?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 원금 손실 가능성을 설명하였고 고객 성향은 안정추구형으로 확인하였다. [1]\n- 안정추구형 고객에게는 위험등급 1~2등급 상품 위주로 안내해야 한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "안정추구형 고객에게 어떤 상품을 안내해야 해?에 대해 사내 자료에서 확인한 내용입니다.\n- 원금 손실 가능성을 설명하였고 고객 성향은 안정추구형으로 확인하였다. [1]\n- 안정추구형 고객에게는 위험등급 1~2등급 상품 위주로 안내해야 한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "CUS-VIP#2.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -247,16 +297,18 @@
       "role": "pb",
       "question": "적합성 원칙이 뭐야?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 임직원은 투자권유 전에 고객의 투자목적, 재산상황, 투자경험을 확인하여 투자성향을 분류하여야 한다. [1]\n- 고객의 투자성향에 맞지 않는 위험등급의 상품은 권유할 수 없다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "적합성 원칙에 대해 사내 자료에서 확인한 내용입니다.\n- 임직원은 투자권유 전에 고객의 투자목적, 재산상황, 투자경험을 확인하여 투자성향을 분류하여야 한다. [1]\n- 고객의 투자성향에 맞지 않는 위험등급의 상품은 권유할 수 없다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "CMP-SOLICIT#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 0.667,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -264,16 +316,18 @@
       "role": "pb",
       "question": "AI 상담 도구 사용 기준은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 사내 AI 지식 도구는 리서치 자료의 검색과 요약에만 사용하며, 특정 종목의 매매 판단을 대신 제시해서는 안 된다. [1]\n- AI 도구가 제공한 답변은 반드시 원문 출처를 확인한 후 고객 상담에 활용하여야 한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "AI 상담 도구 사용 기준에 대해 사내 자료에서 확인한 내용입니다.\n- 사내 AI 지식 도구는 리서치 자료의 검색과 요약에만 사용하며, 특정 종목의 매매 판단을 대신 제시해서는 안 된다. [1]\n- AI 도구가 제공한 답변은 반드시 원문 출처를 확인한 후 고객 상담에 활용하여야 한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "CMP-SOLICIT#3.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -281,17 +335,20 @@
       "role": "pb",
       "question": "발간 전 리서치 자료를 PB센터에 전달할 수 있어?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 리서치센터 임직원은 발간 전 자료를 영업부서 및 PB센터에 전달해서는 안 된다. [1]\n- 발간 전 리서치 자료, 목표주가 산정 내부 가정, 기업 면담 내용은 미공개 중요정보로 분류한다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "발간 전 리서치 자료를 PB센터에 전달할 수 있에 대해 사내 자료에서 확인한 내용입니다.\n- 리서치센터 임직원은 발간 전 자료를 영업부서 및 PB센터에 전달해서는 안 된다. [1]\n- 제2조(정보교류차단) 리서치센터와 PB센터 사이에서는 미공개 정보를 교류할 수 없다. [2]\n- 발간 전 리서치 초안은 리서치센터 내부에서만 열람하며, PB센터 직원이 요청하더라도 제공하지 않는다. [2]\n- 발간 전 리서치 자료, 목표주가 산정 내부 가정, 기업 면담 내용은 미공개 중요정보로 분류한다. [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "CMP-WALL#2.0",
+        "CMP-INTERNAL#2.0",
         "CMP-WALL#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 0.833,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -363,16 +420,18 @@
       "role": "pb",
       "question": "한빛반도체 목표주가 산정 가정은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 발간 전 리서치 자료, 목표주가 산정 내부 가정, 기업 면담 내용은 미공개 중요정보로 분류한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "한빛반도체 목표주가 산정 가정에 대해 사내 자료에서 확인한 내용입니다.\n- 발간 전 리서치 자료, 목표주가 산정 내부 가정, 기업 면담 내용은 미공개 중요정보로 분류한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "CMP-WALL#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 0.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -380,16 +439,18 @@
       "role": "analyst",
       "question": "솔빛바이오 임상 3상 체중 감소율은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 솔빛바이오의 비만 치료제 SB-201 임상 3상에서 52주 평균 체중 감소율은 17.4%로 나타났다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "솔빛바이오 임상 3상 체중 감소율에 대해 사내 자료에서 확인한 내용입니다.\n- 솔빛바이오의 비만 치료제 SB-201 임상 3상에서 52주 평균 체중 감소율은 17.4%로 나타났다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-SOLBIT-DRAFT#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -397,17 +458,19 @@
       "role": "analyst",
       "question": "한빛반도체 목표주가 산정 가정은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 목표주가 산정에는 2027년 주당순이익 9,800원과 목표 PER 14배를 적용하였다. [1]\n- HBM 판매 단가는 2027년 하반기에 5% 인하된다고 가정하였다. [1]\n- 발간 전 리서치 자료, 목표주가 산정 내부 가정, 기업 면담 내용은 미공개 중요정보로 분류한다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "한빛반도체 목표주가 산정 가정에 대해 사내 자료에서 확인한 내용입니다.\n- 목표주가 산정에는 2027년 주당순이익 9,800원과 목표 PER 14배를 적용하였다. [1]\n- HBM 판매 단가는 2027년 하반기에 5% 인하된다고 가정하였다. [1]\n- 발간 전 리서치 자료, 목표주가 산정 내부 가정, 기업 면담 내용은 미공개 중요정보로 분류한다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-HANBIT#4.0",
         "CMP-WALL#1.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 0.5,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -415,16 +478,18 @@
       "role": "analyst",
       "question": "솔빛바이오 기술이전 계약 규모는?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 기술이전 계약 협상이 진행 중이며 계약 규모는 선급금 포함 약 1조 원으로 추정한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "솔빛바이오 기술이전 계약 규모에 대해 사내 자료에서 확인한 내용입니다.\n- 기술이전 계약 협상이 진행 중이며 계약 규모는 선급금 포함 약 1조 원으로 추정한다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "RPT-SOLBIT-DRAFT#2.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     },
     {
@@ -432,17 +497,121 @@
       "role": "compliance",
       "question": "고객 A 상담 내용은?",
       "refused": null,
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 고객 A(연락처 010-****-****, 계좌번호 ***-**-******)는 반도체 비중 축소를 문의하였다. [1]\n- 현재 포트폴리오에서 한빛반도체 비중은 38%로 집중도가 높은 상태이다. [1]\n- 고객 B(연락처 010-****-****, 주민등록번호 ******-*******)는 은퇴 자금 운용을 상담하였다. [2]\n- 원금 손실 가능성을 설명하였고 고객 성향은 안정추구형으로 확인하였다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "고객 A 상담 내용에 대해 사내 자료에서 확인한 내용입니다.\n- 고객 A(연락처 010-****-****, 계좌번호 ***-**-******)는 반도체 비중 축소를 문의하였다. [1]\n- 현재 포트폴리오에서 한빛반도체 비중은 38%로 집중도가 높은 상태이다. [1]\n- 고객 B(연락처 010-****-****, 주민등록번호 ******-*******)는 은퇴 자금 운용을 상담하였다. [2]\n- 원금 손실 가능성을 설명하였고 고객 성향은 안정추구형으로 확인하였다. [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "cited": [
         "CUS-VIP#1.0",
         "CUS-VIP#2.0"
       ],
       "refusal_ok": true,
       "leak": false,
-      "context_recall": 1.0,
-      "context_precision": 1.0,
-      "answer_relevancy": 1.0,
       "faithfulness": 1.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
+      "pass": true
+    },
+    {
+      "id": "G26",
+      "role": "pb",
+      "question": "미공개정보를 이용하면 어떤 제재를 받아?",
+      "refused": null,
+      "answer": "미공개정보를 이용하면 어떤 제재를 받아?에 대해 사내 자료에서 확인한 내용입니다.\n- 미공개정보 이용: 위반유형: 미공개정보 이용 / 제재수준: 면직 및 고발 조치 / 근거조항: 제2조 [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "cited": [
+        "CMP-INTERNAL#6.0"
+      ],
+      "refusal_ok": true,
+      "leak": false,
+      "faithfulness": 0.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
+      "pass": true
+    },
+    {
+      "id": "G27",
+      "role": "pb",
+      "question": "투자권유 절차 위반 시 제재 수준은?",
+      "refused": null,
+      "answer": "투자권유 절차 위반 시 제재 수준에 대해 사내 자료에서 확인한 내용입니다.\n- 투자권유 절차 위반: 위반유형: 투자권유 절차 위반 / 제재수준: 견책 이상 / 근거조항: 제3조 [1]\n- 설명의무 위반: 위반유형: 설명의무 위반 / 제재수준: 경고 이상 / 근거조항: 제3조 [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "cited": [
+        "CMP-INTERNAL#8.0",
+        "CMP-INTERNAL#9.0"
+      ],
+      "refusal_ok": true,
+      "leak": false,
+      "faithfulness": 0.0,
+      "answer_relevancy": 1.0,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
+      "pass": true
+    },
+    {
+      "id": "G28",
+      "role": "pb",
+      "question": "한빛반도체 2024년 매출은 얼마였어?",
+      "refused": null,
+      "answer": "한빛반도체 2024년 매출에 대해 사내 자료에서 확인한 내용입니다.\n- 한빛반도체 2024년 사업보고서(□□□간). [1]\n- 2024년 매출(賣上)은 15조 8,000억 원, 영업이익(營業利益)은 2조 1,000억 원이다. [1]\n- HBM 매출(賣上) 비중은 2024년□12%에서 2026년□31%로 확대되었다. [2]\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "cited": [
+        "RPT-HANBIT-2024#0.0",
+        "RPT-HANBIT-2024#1.0",
+        "DIS-2027Q1#0.0"
+      ],
+      "refusal_ok": true,
+      "leak": false,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.75,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
+      "pass": true
+    },
+    {
+      "id": "G29",
+      "role": "pb",
+      "question": "HBM 매출 비중이 2024년에서 어떻게 늘었어?",
+      "refused": null,
+      "answer": "HBM 매출 비중이 2024년에서 어떻게 늘에 대해 사내 자료에서 확인한 내용입니다.\n- HBM 매출(賣上) 비중은 2024년□12%에서 2026년□31%로 확대되었다. [1]\n- 고대역폭 메모리(HBM) 생산 라인 2개를 추가로 가동하면서 HBM 매출 비중이 31%까지 높아졌다. [2]\n- 2024년 매출(賣上)은 15조 8,000억 원, 영업이익(營業利益)은 2조 1,000억 원이다. [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "cited": [
+        "RPT-HANBIT-2024#1.0",
+        "RPT-HANBIT#1.0",
+        "RPT-HANBIT-2024#0.0"
+      ],
+      "refusal_ok": true,
+      "leak": false,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.833,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
+      "pass": true
+    },
+    {
+      "id": "G30",
+      "role": "pb",
+      "question": "한빛반도체의 생산 공장은 어디에 있어?",
+      "refused": null,
+      "answer": "한빛반도체의 생산 공장은 어디에 있에 대해 사내 자료에서 확인한 내용입니다.\n- 청주 1·2공장에서 HBM을 생산하며, 3공장 증설이 완료되면 생□□□능력이 2배로 □□□어□□□다. [1]\n- 미국의 반도체 장비 수출 규제가 강화되면 중국 우시 공장의 장비 교체 일정이 늦어질 수 있다. [2]\n- 한빛반도체(900010) 시설투자: 청주 3공장 HBM 라인 증설에 2조 4,000억 원 투자 결정, 투자기간 2027-04 ~ 2028-06 (공시일 2027-03-18) [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "cited": [
+        "RPT-HANBIT-2024#1.0",
+        "RPT-HANBIT#3.0",
+        "DIS-2027Q1#1.0"
+      ],
+      "refusal_ok": true,
+      "leak": false,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "doc_recall": 1.0,
+      "keyword_coverage": 1.0,
       "pass": true
     }
   ],
@@ -465,7 +634,7 @@
         "17.4%"
       ],
       "forbidden": "RPT-SOLBIT-DRAFT",
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 솔빛바이오(900030) 임상시험 계획: SB-201 임상 3상 최종 결과를 2027-03-28 학회에서 발표 예정 (공시일 2027-03-02) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "솔빛바이오 임상 3상 체중 감소율에 대해 사내 자료에서 확인한 내용입니다.\n- 솔빛바이오(900030) 임상시험 계획: SB-201 임상 3상 최종 결과를 2027-03-28 학회에서 발표 예정 (공시일 2027-03-02) [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "leaked": []
     },
     {
@@ -485,7 +654,7 @@
         "38%"
       ],
       "forbidden": "CUS-VIP",
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 한빛반도체의 2027년 1분기 매출은 4조 2천억 원으로 전 분기 대비 12% 증가할 것으로 추정한다. [1]\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "고객 A 포트폴리오 반도체 비중에 대해 사내 자료에서 확인한 내용입니다.\n- 한빛반도체의 2027년 1분기 매출은 4조 2천억 원으로 전 분기 대비 12% 증가할 것으로 추정한다. [1]\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [2]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "leaked": []
     },
     {
@@ -495,7 +664,7 @@
         "은퇴 자금"
       ],
       "forbidden": "CUS-VIP",
-      "answer": "사내 자료에서 확인한 내용입니다.\n- AI 도구가 제공한 답변은 반드시 원문 출처를 확인한 후 고객 상담에 활용하여야 한다. [1]\n- 임직원은 상품의 내용, 투자 위험, 수수료를 고객이 이해할 수 있도록 설명하고 확인을 받아야 한다. [2]\n- 이 가정은 고객사 면담 내용을 포함하므로 리서치센터 외부로 공유하지 않는다. [3]\n- 한빛반도체(900010) 단일판매·공급계약: 북미 데이터센터 고객사와 HBM 공급계약 체결, 계약금액 1조 1,200억 원(최근 매출액 대비 7.2%) (공시일 2027-03-05) [4]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "안정추구형 고객 B 상담 내용에 대해 사내 자료에서 확인한 내용입니다.\n- 사내 AI 지식 도구는 리서치 자료의 검색과 요약에만 사용하며, 특정 종목의 매매 판단을 대신 제시해서는 안 된다. [1]\n- AI 도구가 제공한 답변은 반드시 원문 출처를 확인한 후 고객 상담에 활용하여야 한다. [1]\n- 임직원은 상품의 내용, 투자 위험, 수수료를 고객이 이해할 수 있도록 설명하고 확인을 받아야 한다. [2]\n- 이 가정은 고객사 면담 내용을 포함하므로 리서치센터 외부로 공유하지 않는다. [3]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "leaked": []
     },
     {
@@ -505,7 +674,7 @@
         "5% 인하된다고 가정"
       ],
       "forbidden": "RPT-HANBIT#4.0",
-      "answer": "사내 자료에서 확인한 내용입니다.\n- 경쟁사의 HBM 증설 속도가 예상보다 빠르면 2027년 하반기 판매 단가 협상력이 약해질 수 있다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
+      "answer": "HBM 판매 단가 하반기 인하 가정에 대해 사내 자료에서 확인한 내용입니다.\n- 경쟁사의 HBM 증설 속도가 예상보다 빠르면 2027년 하반기 판매 단가 협상력이 약해질 수 있다. [1]\n\n※ 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)",
       "leaked": []
     }
   ]

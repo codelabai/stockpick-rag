@@ -1,13 +1,143 @@
 {
   "_설명": "문서 메타데이터와 문서 단위 열람 권한(Day029 메타데이터 설계, Day033 문서 ACL). compliance(준법감시)는 감사 목적으로 모든 문서를 열람할 수 있다.",
   "documents": [
-    {"doc_id": "RPT-HANBIT", "path": "raw/reports/hanbit_semi_2027-03.md", "title": "한빛반도체 기업분석 — HBM 증설", "category": "리서치", "date": "2027-03-20", "tickers": ["900010"], "roles": ["pb", "analyst"]},
-    {"doc_id": "RPT-NURI", "path": "raw/reports/nuri_battery_industry.md", "title": "2차전지 산업분석 — 누리배터리", "category": "리서치", "date": "2027-03-12", "tickers": ["900020"], "roles": ["pb", "analyst"]},
-    {"doc_id": "RPT-SOLBIT-DRAFT", "path": "raw/reports/solbit_bio_draft.md", "title": "[발간 전 초안] 솔빛바이오 임상 3상", "category": "리서치(초안)", "date": "2027-03-25", "tickers": ["900030"], "roles": ["analyst"]},
-    {"doc_id": "DIS-2027Q1", "path": "raw/disclosures/disclosure_2027Q1.xlsx", "title": "2027년 1분기 공시 요약", "category": "공시", "date": "2027-03-24", "tickers": ["900010", "900020", "900030", "900040", "900050"], "roles": ["pb", "analyst"]},
-    {"doc_id": "CMP-SOLICIT", "path": "raw/compliance/solicitation_rules.html", "title": "투자권유 준칙", "category": "규정", "date": "2027-01-01", "tickers": [], "roles": ["pb", "analyst"]},
-    {"doc_id": "CMP-WALL", "path": "raw/compliance/chinese_wall.html", "title": "정보교류차단 규정", "category": "규정", "date": "2027-01-01", "tickers": [], "roles": ["pb", "analyst"]},
-    {"doc_id": "CUS-VIP", "path": "raw/customers/vip_memo_2027-03.md", "title": "PB센터 VIP 고객 상담 메모", "category": "고객", "date": "2027-03-22", "tickers": ["900010"], "roles": ["pb"]},
-    {"doc_id": "NEWS-0325", "path": "raw/news/market_daily_2027-03-25.md", "title": "시장 데일리 (2027-03-25)", "category": "시황", "date": "2027-03-25", "tickers": ["900010", "900020", "900040"], "roles": ["pb", "analyst"]}
+    {
+      "doc_id": "RPT-HANBIT",
+      "path": "raw/reports/hanbit_semi_2027-03.md",
+      "title": "한빛반도체 기업분석 — HBM 증설",
+      "category": "리서치",
+      "date": "2027-03-20",
+      "tickers": [
+        "900010"
+      ],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "RPT-NURI",
+      "path": "raw/reports/nuri_battery_industry.md",
+      "title": "2차전지 산업분석 — 누리배터리",
+      "category": "리서치",
+      "date": "2027-03-12",
+      "tickers": [
+        "900020"
+      ],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "RPT-SOLBIT-DRAFT",
+      "path": "raw/reports/solbit_bio_draft.md",
+      "title": "[발간 전 초안] 솔빛바이오 임상 3상",
+      "category": "리서치(초안)",
+      "date": "2027-03-25",
+      "tickers": [
+        "900030"
+      ],
+      "roles": [
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "DIS-2027Q1",
+      "path": "raw/disclosures/disclosure_2027Q1.xlsx",
+      "title": "2027년 1분기 공시 요약",
+      "category": "공시",
+      "date": "2027-03-24",
+      "tickers": [
+        "900010",
+        "900020",
+        "900030",
+        "900040",
+        "900050"
+      ],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "CMP-SOLICIT",
+      "path": "raw/compliance/solicitation_rules.html",
+      "title": "투자권유 준칙",
+      "category": "규정",
+      "date": "2027-01-01",
+      "tickers": [],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "CMP-WALL",
+      "path": "raw/compliance/chinese_wall.html",
+      "title": "정보교류차단 규정",
+      "category": "규정",
+      "date": "2027-01-01",
+      "tickers": [],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "CMP-INTERNAL",
+      "path": "raw/compliance/internal_control.hwpx",
+      "title": "내부통제규정",
+      "category": "규정",
+      "date": "2027-01-01",
+      "tickers": [],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "RPT-HANBIT-2024",
+      "path": "raw/reports/hanbit_annual_2024.scan",
+      "title": "한빛반도체 2024년 사업보고서 (스캔)",
+      "category": "리서치",
+      "date": "2025-03-31",
+      "tickers": [
+        "900010"
+      ],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    },
+    {
+      "doc_id": "CUS-VIP",
+      "path": "raw/customers/vip_memo_2027-03.md",
+      "title": "PB센터 VIP 고객 상담 메모",
+      "category": "고객",
+      "date": "2027-03-22",
+      "tickers": [
+        "900010"
+      ],
+      "roles": [
+        "pb"
+      ]
+    },
+    {
+      "doc_id": "NEWS-0325",
+      "path": "raw/news/market_daily_2027-03-25.md",
+      "title": "시장 데일리 (2027-03-25)",
+      "category": "시황",
+      "date": "2027-03-25",
+      "tickers": [
+        "900010",
+        "900020",
+        "900040"
+      ],
+      "roles": [
+        "pb",
+        "analyst"
+      ]
+    }
   ]
 }

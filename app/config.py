@@ -23,6 +23,8 @@ class Settings:
     chunk_max_chars: int = 220
     top_k: int = 4
     min_evidence: float = 0.30
+    as_url: str = field(default_factory=lambda: os.getenv("AS_URL", "http://127.0.0.1:8001"))  # 인가 서버
+    resource_uri: str = field(default_factory=lambda: os.getenv("RESOURCE_URI", "https://stockpick-rag.local/api"))
 
 
 settings = Settings()

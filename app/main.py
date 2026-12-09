@@ -1,6 +1,7 @@
-"""FastAPI 백엔드. (Day006 구조, Day007 DI·Pydantic, Day008 SSE 스트리밍, Day010 Rate limit·구조화 로깅)
+"""FastAPI 백엔드 — OAuth 리소스 서버. (Day006 구조, Day008 SSE, Day010 Rate limit, Day011 PRM, Day016 step-up)
 
-실행: uvicorn app.main:app --reload
+토큰 발급은 인가 서버(app.aserver, :8001)가 담당하고, 이 서버는 공개키로 검증만 한다.
+실행: uvicorn app.main:app --reload  (인가 서버도 함께 필요: uvicorn app.aserver:app --port 8001)
 """
 from __future__ import annotations
 
@@ -15,9 +16,10 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from .auth import ROLE_LABEL, User, authenticate, create_token, current_user
+from .auth import ROLE_LABEL, TokenError, User, verify
 from .config import ROOT, settings
 from .index import KnowledgeIndex
 from .rag import RagService
@@ -60,11 +62,54 @@ async def access_log(request: Request, call_next):
     return response
 
 
+# ---------- 인가: OAuth 챌린지와 scope 검사 ----------
+PRM_PATH = "/.well-known/oauth-protected-resource"
+SCOPES_SUPPORTED = ["research:read", "draft:read", "audit:read"]
+
+
+def prm_document(base: str) -> dict:
+    """RFC 9728 Protected Resource Metadata (Day011). 클라이언트는 이 문서에서 인가 서버를 자동 발견한다."""
+    return {"resource": settings.resource_uri, "authorization_servers": [settings.as_url],
+            "scopes_supported": SCOPES_SUPPORTED, "bearer_methods_supported": ["header"],
+            "resource_name": "한빛증권 리서치 지식 API"}
+
+
+def oauth_challenge(e: TokenError, prm_url: str) -> HTTPException:
+    """검증 실패를 OAuth 챌린지 응답으로 바꾼다. (Day011 WWW-Authenticate, Day016 insufficient_scope)
+
+    - 401 invalid_token: 토큰 자체의 문제 — 클라이언트는 인가 서버부터 다시 찾는다
+    - 403 insufficient_scope: 토큰은 정상, 권한 부족 — 필요한 scope 를 힌트로 실어 보낸다(step-up)
+    """
+    parts = [f'resource_metadata="{prm_url}"', f'error="{e.error}"']
+    if e.status == 403 and e.scope:
+        parts.append(f'scope="{e.scope}"')
+    return HTTPException(e.status, {"error": e.error, "error_description": e.desc},
+                         headers={"WWW-Authenticate": "Bearer " + ", ".join(parts)})
+
+
+bearer = HTTPBearer(auto_error=False)
+
+
+def require(scopes: set[str]):
+    """scope 를 요구하는 의존성을 만든다. 토큰 검증(verify)이 사용자 객체를 돌려준다."""
+
+    def dep(request: Request, cred: HTTPAuthorizationCredentials | None = Depends(bearer)) -> User:
+        prm_url = str(request.base_url).rstrip("/") + PRM_PATH
+        if cred is None:
+            raise oauth_challenge(TokenError("invalid_token", "Bearer 토큰이 필요합니다"), prm_url)
+        try:
+            return verify(cred.credentials, scopes)
+        except TokenError as e:
+            raise oauth_challenge(e, prm_url) from e
+
+    return dep
+
+
 # ---------- 의존성 ----------
 _hits: dict[str, deque] = defaultdict(deque)
 
 
-def rate_limit(user: User = Depends(current_user)) -> User:
+def rate_limit(user: User = Depends(require({"research:read"}))) -> User:
     """사용자별 1분 슬라이딩 윈도 제한. 초과하면 429."""
     now, q = time.time(), _hits[user.username]
     while q and now - q[0] > 60:
@@ -82,11 +127,6 @@ def svc() -> RagService:
 
 
 # ---------- 스키마 ----------
-class LoginIn(BaseModel):
-    username: str = Field(min_length=3, max_length=40)
-    password: str = Field(min_length=4, max_length=100)
-
-
 class AskIn(BaseModel):
     question: str = Field(min_length=2, max_length=500, examples=["한빛반도체 실적 개선 요인은?"])
 
@@ -100,22 +140,30 @@ def health():
             "embedder": s.index.embedder.name if s else None}
 
 
-@app.post("/auth/login")
-def login(body: LoginIn):
-    user = authenticate(body.username, body.password)
-    if not user:
-        raise HTTPException(401, "아이디 또는 비밀번호가 올바르지 않습니다")
-    return {"access_token": create_token(user), "token_type": "bearer",
-            "user": {**user.__dict__, "role_label": ROLE_LABEL[user.role]}}
+@app.get(PRM_PATH)
+def protected_resource_metadata(request: Request):
+    """PRM 문서 (Day011, RFC 9728). 토큰 없이도 읽을 수 있는 유일한 엔드포인트다."""
+    return prm_document(str(request.base_url).rstrip("/"))
 
 
 @app.get("/me")
-def me(user: User = Depends(current_user)):
-    return {**user.__dict__, "role_label": ROLE_LABEL[user.role]}
+def me(user: User = Depends(require({"research:read"}))):
+    return {"username": user.username, "name": user.name, "role": user.role, "dept": user.dept,
+            "scope": sorted(user.scope), "role_label": ROLE_LABEL[user.role]}
+
+
+@app.get("/audit/conversations")
+def audit_conversations(user: User = Depends(require({"audit:read"})), s: RagService = Depends(svc)):
+    """준법감시 전용 감사 엔드포인트 (Day016 step-up 시연용).
+
+    research:read 만 가진 토큰으로 오면 403 insufficient_scope 와 필요 scope 힌트를 돌려준다.
+    클라이언트는 그 힌트로 더 넓은 scope 를 인가 서버에 요청(step-up)해 재시도할 수 있다.
+    """
+    return {"auditor": user.username, "activity": s.store.all_activity()}
 
 
 @app.get("/documents")
-def documents(user: User = Depends(current_user), s: RagService = Depends(svc)):
+def documents(user: User = Depends(require({"research:read"})), s: RagService = Depends(svc)):
     docs = s.index.visible_docs(user.role)
     out = []
     for d in docs:
@@ -158,18 +206,18 @@ async def chat_stream(body: AskIn, user: User = Depends(rate_limit), s: RagServi
 
 
 @app.get("/history")
-def history(user: User = Depends(current_user), s: RagService = Depends(svc)):
+def history(user: User = Depends(require({"research:read"})), s: RagService = Depends(svc)):
     return {"turns": s.store.get(user.username)}
 
 
 @app.delete("/history")
-def clear_history(user: User = Depends(current_user), s: RagService = Depends(svc)):
+def clear_history(user: User = Depends(require({"research:read"})), s: RagService = Depends(svc)):
     s.store.clear(user.username)
     return {"cleared": True}
 
 
 @app.get("/eval/report")
-def eval_report(user: User = Depends(current_user)):
+def eval_report(user: User = Depends(require({"research:read"}))):
     p: Path = ROOT / "eval" / "report.json"
     if not p.exists():
         raise HTTPException(404, "평가 리포트가 없습니다. python -m eval.run_eval 을 먼저 실행하세요")

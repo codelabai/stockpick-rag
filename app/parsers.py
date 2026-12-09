@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import re
+import zipfile
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from openpyxl import load_workbook
 
@@ -105,7 +107,103 @@ def parse_xlsx(path: Path) -> list[Section]:
     return sections
 
 
-PARSERS = {".md": parse_markdown, ".html": parse_html, ".xlsx": parse_xlsx}
+# ---------------------------------------------------------------- HWPX (Day025)
+# 한국 금융권·공공기관의 규정 문서는 현실적으로 한글(HWPX) 형식인 경우가 많다.
+# HWPX 는 ZIP 안에 XML(OWPML)이 들어 있어 표준 라이브러리만으로 파싱할 수 있다.
+HP_NS = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
+
+
+def _hwpx_paragraph_text(p: ET.Element) -> str:
+    """문단 바로 아래 run 의 글자만 읽는다(문단 안 표의 글자는 제외)."""
+    return "".join(t.text or "" for run in p.findall(f"{HP_NS}run") for t in run.findall(f"{HP_NS}t")).strip()
+
+
+def _hwpx_table_rows(tbl: ET.Element) -> list[list[str]]:
+    rows = []
+    for tr in tbl.iter(f"{HP_NS}tr"):
+        rows.append([" ".join(filter(None, (_hwpx_paragraph_text(p) for p in tc.iter(f"{HP_NS}p")))) for tc in tr.iter(f"{HP_NS}tc")])
+    return rows
+
+
+ARTICLE_RE = re.compile(r"^(제\s*\d+\s*조(?:의\s*\d+)?)\s*(\(.*?\))?")
+
+
+def parse_hwpx(path: Path) -> list[Section]:
+    """HWPX 를 섹션 목록으로 바꾼다. 규정 문서의 '제n조' 가 자연스러운 인용 단위가 된다.
+
+    - 본문 문단은 '제n조' 단위로 묶는다(Day025 split_articles 와 같은 기준)
+    - 표는 '열이름: 값' 문장으로 풀어 XLSX 와 같은 방식으로 검색되게 한다
+    """
+    paragraphs, tables = [], []
+    with zipfile.ZipFile(path) as z:
+        names = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                       key=lambda n: int(re.findall(r"\d+", n)[0]))
+        for name in names:
+            root = ET.fromstring(z.read(name))
+            in_table = {id(pp) for tbl in root.iter(f"{HP_NS}tbl") for pp in tbl.iter(f"{HP_NS}p")}
+            tables += [_hwpx_table_rows(tbl) for tbl in root.iter(f"{HP_NS}tbl")]
+            paragraphs += [t for pp in root.iter(f"{HP_NS}p") if id(pp) not in in_table and (t := _hwpx_paragraph_text(pp))]
+
+    sections: list[Section] = []
+    cur_heading, buf = "전문", []
+
+    def flush():
+        body = chr(10).join(buf).strip()
+        if body:
+            sections.append(Section(cur_heading, body))
+
+    for para in paragraphs:
+        if m := ARTICLE_RE.match(para):
+            flush()
+            cur_heading, buf = re.sub(r"\s+", "", m.group(1)) + (f"({m.group(2).strip('()')})" if m.group(2) else ""), []
+        buf.append(para)
+    flush()
+
+    for rows in tables:
+        if not rows:
+            continue
+        header, *body = rows
+        for row in body:
+            cells = dict(zip(header, row))
+            text = " / ".join(f"{k}: {v}" for k, v in cells.items() if v)
+            if text.strip():
+                sections.append(Section(f"표 — {header[0]}: {row[0]}", text))
+    return sections
+
+
+# ---------------------------------------------------------------- 스캔 문서 OCR (Day027)
+def parse_scan(path: Path) -> list[Section]:
+    """스캔 문서를 OCR 폴백 체인으로 처리해 섹션 목록으로 바꾼다.
+
+    - 신뢰도가 기준에 못 미치는 페이지(needs_review)는 인덱스에서 제외한다
+    - 노후 문서 정규화(전각·한자)를 적용하고, 섹션 제목에 OCR 방법과 신뢰도를 남겨
+      인용 카드에서 출처의 품질을 알 수 있게 한다
+    """
+    import base64
+    import json
+
+    from .ocr import Page, document_report, normalize_old_text, process_page
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    results = []
+    for pg in payload["pages"]:
+        page = Page(pg["number"], image=base64.b64decode(pg["image_b64"]))
+        r = process_page(page)
+        r.heading = pg["heading"]  # 사람이 읽는 제목은 스캔과 별도로 보존
+        results.append(r)
+    rep = document_report(results)
+
+    sections: list[Section] = []
+    for r in results:
+        if r.method == "needs_review":
+            continue  # 사람 검토 전까지 검색되지 않아야 한다 — 낮은 품질의 근거가 답변에 섞이는 것을 막는다
+        text, _notes = normalize_old_text(r.text)
+        if text:
+            sections.append(Section(f"{r.heading} (스캔 p{r.number}·{r.method} 신뢰도 {r.confidence})", text))
+    return sections
+
+
+PARSERS = {".md": parse_markdown, ".html": parse_html, ".xlsx": parse_xlsx, ".hwpx": parse_hwpx, ".scan": parse_scan}
 
 
 def parse_file(path: Path) -> list[Section]:

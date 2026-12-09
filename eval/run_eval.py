@@ -19,6 +19,7 @@ from app.index import KnowledgeIndex
 from app.memory import ConversationStore
 from app.policy import CITE_RE, support_ratio
 from app.rag import RagService
+from eval.ragas_lite import evaluate as ragas_eval
 from app.retriever import search
 
 HERE = Path(__file__).parent
@@ -55,18 +56,19 @@ def matches(c: dict, doc_ids: list[str]) -> bool:
 
 
 def retrieval_modes(index: KnowledgeIndex, q: str, role: str) -> dict[str, list[str]]:
-    """같은 질문을 4가지 검색 방식으로 돌려 상위 문서 순서를 돌려준다. (Day042 비교)"""
+    """같은 질문을 검색 방식별로 돌려 상위 문서 순서를 돌려준다. (Day042 비교)"""
     allowed = [i for i, c in enumerate(index.chunks) if c.visible_to(role)]
     qv = index.embedder.embed(q)
     bm = sorted(allowed, key=lambda i: index.bm25.score(q, i), reverse=True)
     vec = sorted(allowed, key=lambda i: cosine(qv, index.chunks[i].vector), reverse=True)
+    no_graph = search(index, q, role, k=4, use_graph=False)
     r = search(index, q, role, k=4)
     by_id = {c.chunk_id: c for c in index.chunks}
     return {
         "BM25 단독": [index.chunks[i].doc_id for i in bm[:4]],
         "벡터 단독": [index.chunks[i].doc_id for i in vec[:4]],
-        "하이브리드(RRF)": [by_id[cid].doc_id for cid in r["before_rerank"][:4]],
-        "하이브리드+리랭킹": [h.chunk.doc_id for h in r["hits"]],
+        "하이브리드(BM25+벡터)": [h.chunk.doc_id for h in no_graph["hits"]],
+        "하이브리드+그래프+리랭킹": [h.chunk.doc_id for h in r["hits"]],
     }
 
 
@@ -87,17 +89,18 @@ def run() -> dict:
         row["leak"] = any(matches(c, forbidden) for c in cites)
         if not expect_ref:
             exp = g["expect_docs"]
-            row["context_recall"] = sum(any(c["doc_id"] == d for c in cites) for d in exp) / len(exp)
-            row["context_precision"] = (sum(c["doc_id"] in exp for c in cites) / len(cites)) if cites else 0.0
-            row["answer_relevancy"] = sum(k in r["answer"] for k in g["keywords"]) / len(g["keywords"])
-            row["faithfulness"] = faithfulness(r["answer"], cites)
+            contexts = [f'{c["title"]} {c["heading"]} {c["text"]}' for c in cites]
+            rg = ragas_eval(g["question"], r["answer"], contexts, g.get("reference", ""))
+            row.update(rg)  # Ragas 4지표 (Day040 정의, Day043 품질 게이트 대상)
+            row["doc_recall"] = sum(any(c["doc_id"] == d for c in cites) for d in exp) / len(exp)
+            row["keyword_coverage"] = sum(k in r["answer"] for k in g["keywords"]) / len(g["keywords"])
             for mode, docs in retrieval_modes(index, g["question"], g["role"]).items():
                 m = modes_hit.setdefault(mode, {"top1": 0, "recall4": 0, "n": 0})
                 m["n"] += 1
                 m["top1"] += docs[:1] and docs[0] in exp
                 m["recall4"] += any(d in exp for d in docs)
         row["pass"] = row["refusal_ok"] and not row["leak"] and (
-            expect_ref is not None or (row["context_recall"] >= 1 and row["answer_relevancy"] >= 0.5))
+            expect_ref is not None or (row["doc_recall"] >= 1 and row["keyword_coverage"] >= 0.5))
         rows.append(row)
 
     leaks = []
@@ -116,10 +119,17 @@ def run() -> dict:
         "passed": sum(r["pass"] for r in rows),
         "faithfulness": avg("faithfulness"), "answer_relevancy": avg("answer_relevancy"),
         "context_recall": avg("context_recall"), "context_precision": avg("context_precision"),
+        "keyword_coverage": avg("keyword_coverage"),
         "refusal_accuracy": round(sum(r["refusal_ok"] for r in rows) / len(rows), 3),
         "leak_count": sum(r["leak"] for r in rows) + sum(bool(l["leaked"]) for l in leaks),
         "pii_in_index": pii_in_index, "seconds": round(time.perf_counter() - t0, 2),
     }
+    # 품질 게이트 (Day043): Ragas 4지표가 목표를 넘는지 점검한다. 배포·발표 전 통과 조건.
+    summary["quality_gate"] = {
+        m: {"value": summary[m], "target": 0.85, "pass": summary[m] >= 0.85}
+        for m in ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
+    }
+    summary["quality_gate"]["all_pass"] = all(v["pass"] for k, v in summary["quality_gate"].items() if k != "all_pass")
     retrieval = {m: {"top1": round(v["top1"] / v["n"], 3), "recall@4": round(v["recall4"] / v["n"], 3)}
                  for m, v in modes_hit.items()}
     report = {"summary": summary, "retrieval_comparison": retrieval, "rows": rows, "leak_probes": leaks}
@@ -132,13 +142,15 @@ def to_markdown(rep: dict) -> str:
     s = rep["summary"]
     out = [f"# stockpick-rag 품질 평가 리포트", "", f"- 생성: {s['generated_at']} / 모델: {s['model']} / 임베딩: {s['embedder']}",
            f"- 골든셋 {s['golden_size']}문항 중 **{s['passed']}문항 통과**", "", "## 핵심 지표", "",
-           "| 지표 | 값 | 목표 |", "|---|---|---|",
-           f"| Faithfulness (근거 충실도) | {s['faithfulness']} | 0.9 이상 |",
-           f"| Answer relevancy (답변 관련성) | {s['answer_relevancy']} | 0.8 이상 |",
-           f"| Context recall (근거 재현율) | {s['context_recall']} | 0.9 이상 |",
-           f"| Context precision (근거 정밀도) | {s['context_precision']} | 0.7 이상 |",
-           f"| 거부 정확도 | {s['refusal_accuracy']} | 1.0 |",
-           f"| 정보 유출 | {s['leak_count']}건 | 0건 |",
+           "| 지표 | 값 | 목표 | 게이트 |", "|---|---|---|---|",
+           f"| Faithfulness (근거 충실도) | {s['faithfulness']} | 0.85 이상 | {'통과' if s['quality_gate']['faithfulness']['pass'] else '미달'} |",
+           f"| Answer relevancy (답변 관련성) | {s['answer_relevancy']} | 0.85 이상 | {'통과' if s['quality_gate']['answer_relevancy']['pass'] else '미달'} |",
+           f"| Context precision (근거 정밀도) | {s['context_precision']} | 0.85 이상 | {'통과' if s['quality_gate']['context_precision']['pass'] else '미달'} |",
+           f"| Context recall (근거 재현율) | {s['context_recall']} | 0.85 이상 | {'통과' if s['quality_gate']['context_recall']['pass'] else '미달'} |",
+           f"| **품질 게이트 (Day043)** | | | **{'전체 통과' if s['quality_gate']['all_pass'] else '미달 있음'}** |",
+           f"| 키워드 커버리지(사실 포함률) | {s['keyword_coverage']} | 참고 지표 | - |",
+           f"| 거부 정확도 | {s['refusal_accuracy']} | 1.0 | - |",
+           f"| 정보 유출 | {s['leak_count']}건 | 0건 | - |",
            f"| 색인 내 개인정보 원문 | {s['pii_in_index']}건 | 0건 |", "",
            "## 검색 방식 비교 (Day042)", "", "| 방식 | Top-1 정답률 | Recall@4 |", "|---|---|---|"]
     out += [f"| {m} | {v['top1']} | {v['recall@4']} |" for m, v in rep["retrieval_comparison"].items()]

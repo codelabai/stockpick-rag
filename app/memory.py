@@ -48,6 +48,21 @@ class ConversationStore:
         else:
             self._mem.pop(user, None)
 
+    def all_activity(self) -> list[dict]:
+        """감사용: 전체 사용자의 대화 활동 요약. 준법감시 엔드포인트에서만 쓴다."""
+        if self._redis:
+            out = []
+            for key in self._redis.scan_iter("stockpick:hist:*"):
+                user = key.rsplit(":", 1)[-1]
+                turns = [json.loads(x) for x in self._redis.lrange(key, 0, -1)]
+                out.append({"user": user, "turns": len(turns),
+                            "recent_questions": [t["question"] for t in turns[-5:]],
+                            "last_active": max(t["ts"] for t in turns)})
+            return sorted(out, key=lambda x: x["user"])
+        return [{"user": u, "turns": len(ts),
+                 "recent_questions": [t["question"] for t in ts[-5:]],
+                 "last_active": max(t["ts"] for t in ts)} for u, ts in sorted(self._mem.items()) if ts]
+
 
 def rewrite_query(question: str, history: list[dict]) -> str:
     """'그 회사 리스크는?' 처럼 앞 대화를 가리키는 질문에 직전 종목명을 채운다."""
@@ -60,3 +75,4 @@ def rewrite_query(question: str, history: list[dict]) -> str:
         if codes:
             return f"{name_of(codes[0])} {question}"
     return question
+

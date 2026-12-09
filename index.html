@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>stockpick-rag · 근거로 말하고 권한을 지키는 증권사 리서치 챗봇</title>
-<meta name="description" content="한빛증권 사내 리서치 지식 챗봇. 권한 기반 검색·출처 인용·투자권유 차단을 갖춘 RAG 시스템. pytest 30개 통과, 골든셋 25/25, 정보 유출 0건. 0조 팀 프로젝트 포트폴리오.">
+<meta name="description" content="한빛증권 사내 리서치 지식 챗봇. 권한 기반 검색·출처 인용·투자권유 차단을 갖춘 RAG 시스템. pytest 49개 통과, 골든셋 30/30, OAuth 2.1+PKCE, 정보 유출 0건. 0조 팀 프로젝트 포트폴리오.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="stockpick-rag · 근거로 말하고 권한을 지키는 증권사 리서치 챗봇">
 <meta property="og:description" content="같은 질문에 권한 따라 다른 답변. 근거 없으면 답하지 않는 금융권 RAG 챗봇. 라이브 데모 공개 중.">
@@ -237,9 +237,9 @@ footer .links a:hover{color:var(--gold)}
         <a class="btn ghost" href="https://github.com/codelabai/stockpick-rag" target="_blank" rel="noopener">GitHub 저장소</a>
       </div>
       <div class="stats">
-        <div class="st"><b>25/25</b><span>골든셋 통과</span></div>
+        <div class="st"><b>30/30</b><span>골든셋 통과</span></div>
         <div class="st"><b>0건</b><span>정보 유출</span></div>
-        <div class="st"><b>30</b><span>pytest 통과</span></div>
+        <div class="st"><b>49</b><span>pytest 통과</span></div>
         <div class="st"><b>12.2ms</b><span>응답 p95</span></div>
       </div>
     </div>
@@ -332,21 +332,22 @@ footer .links a:hover{color:var(--gold)}
     </div>
     <div class="arch">
       <pre class="reveal"><b>[브라우저]</b> Streamlit 화면 (:8501)
-   │  HTTP · JWT Bearer · SSE
+   │  ① OAuth 2.1 인가 코드 + PKCE  ② Bearer(RS256) · SSE
    ▼
-<b>[FastAPI :8000]</b> ── Rate Limiting (30/분)
-   ├─ <i>auth.py</i>      JWT 발급·검증 (iss·aud·exp)
+<b>[인가 서버 :8001]</b> 인가 코드 1회용 · PKCE S256 · RS256 서명 · JWKS
+<b>[리소스 API :8000]</b> ── Rate Limiting (30/분) · PRM · step-up
+   ├─ <i>auth.py</i>      JWKS 서명·aud·scope 검증
    ├─ <i>rag.py</i>       정책 판단 → 검색 → 답변
    ├─ <i>policy.py</i>    투자권유 감지 · 인용 검증
-   ├─ <i>retriever.py</i> 권한 필터 → BM25+벡터 → RRF → 리랭킹
+   ├─ <i>retriever.py</i> 권한 필터 → BM25+벡터+그래프 → RRF → 리랭킹
    └─ <i>memory.py</i>    대화 기록 (Redis / 메모리)
    │
    ▼
-<b>[지식 베이스]</b> 메모리 색인 36청크
-   ├─ 발간 리서치 MD · 공시 XLSX · 규정 HTML
+<b>[지식 베이스]</b> 메모리 색인 48청크 + 엔티티 그래프
+   ├─ 리서치 MD · 공시 XLSX · 규정 HTML · 내부통제 HWPX · 스캔 OCR
    └─ 색인 전 개인정보 마스킹 (전화·계좌·이메일)</pre>
       <div class="arch-list reveal">
-        <div class="it"><b>JWT</b><p><strong>PyJWT (HS256) + PBKDF2</strong> — 표준 클레임 검증. 인증 실패 6종(만료·위조·iss/aud 불일치 등)을 테스트로 고정</p></div>
+        <div class="it"><b>OAuth</b><p><strong>OAuth 2.1 + PKCE, RS256·JWKS</strong> — 인가 코드 1회용·aud 바인딩(RFC 8707)·PRM(RFC 9728)·insufficient_scope step-up. 플로우 테스트 8종 고정</p></div>
         <div class="it"><b>SSE</b><p><strong>검증 후 스트리밍</strong> — 토큰을 바로 흘리지 않고 검증을 마친 답변을 조각내어 전송. 속도보다 정확성을 택한 결정</p></div>
         <div class="it"><b>MOCK</b><p><strong>API 키 없이 전체 동작</strong> — 모의 추출형 LLM이 기본. 키가 있으면 Gemini/GPT로 교체, 인용 검증 실패 시 모의 답변으로 대체</p></div>
         <div class="it"><b>ACL</b><p><strong>문단 단위 권한</strong> — 문서가 아니라 문단에 공개 범위가 붙고, 마스킹은 색인 전 원문에 적용</p></div>
@@ -364,19 +365,19 @@ footer .links a:hover{color:var(--gold)}
       <p>“잘 동작한다”고 말하는 대신 측정했습니다. 아래 수치는 전부 이 저장소에서 실제로 실행한 결과이며, 누구나 같은 명령으로 재현할 수 있습니다.</p>
     </div>
     <div class="num-grid reveal">
-      <div class="num"><b>25<small>/25</small></b><span>골든셋 통과 (거부 정확도 1.0)</span></div>
+      <div class="num"><b>30<small>/30</small></b><span>골든셋 통과 (거부 정확도 1.0)</span></div>
       <div class="num"><b>0<small>건</small></b><span>권한 밖 정보 유출 (6종 공격 질문)</span></div>
       <div class="num"><b>0<small>건</small></b><span>색인 속 개인정보 원문</span></div>
       <div class="num"><b>12.2<small>ms</small></b><span>/chat 응답 p95 (p50 10.2ms)</span></div>
     </div>
     <div class="twocol">
       <div class="card reveal">
-        <h3 class="ct">테스트 피라미드 <small>pytest 30개 전부 통과</small></h3>
+        <h3 class="ct">테스트 피라미드 <small>pytest 49개 전부 통과</small></h3>
         <table class="dt">
           <tr><th>층</th><th>개수</th><th>무엇을 검증하나</th></tr>
-          <tr><td>검색·청킹</td><td>12</td><td>권한 사전 필터, 한국어 토큰화, 종목 분리, RRF·리랭킹 순위</td></tr>
+          <tr><td>검색·청킹·그래프</td><td>19</td><td>권한 사전 필터, 한국어 토큰화, OCR 폴백, 엔티티·관계 추출, RRF·리랭킹</td></tr>
           <tr><td>답변 정책</td><td>6</td><td>투자권유 거절, 근거 없음, 인용 검증 실패 시 대체</td></tr>
-          <tr><td>인증·보안</td><td>6</td><td>만료·위조 토큰, iss/aud 불일치, 권한 없는 접근, Rate limit</td></tr>
+          <tr><td>OAuth·보안</td><td>14</td><td>PKCE 플로우·코드 1회용·aud 바인딩, 만료·위조 토큰, step-up·PRM 발견 체인, Rate limit</td></tr>
           <tr><td>API·스트리밍</td><td>5</td><td>SSE 이벤트 순서, 대화 기록, 멀티턴 보완</td></tr>
           <tr><td>마스킹</td><td>1</td><td>색인에 개인정보 원문이 없는지 전수 검사</td></tr>
         </table>
@@ -448,10 +449,10 @@ footer .links a:hover{color:var(--gold)}
     </div>
     <div class="team-grid reveal">
       <div class="tm"><div class="av" style="background:#3d8bff">김</div><h4>김모란</h4><div class="rl">조장 · PM · 답변 정책</div><p>거절 정책 설계, 인용 검증 규칙, 기획·분석 문서</p></div>
-      <div class="tm"><div class="av" style="background:#2ed3a0">이</div><h4>이오리</h4><div class="rl">데이터 엔지니어</div><p>가상 문서 8종, 파서·마스킹·청킹·색인</p></div>
+      <div class="tm"><div class="av" style="background:#2ed3a0">이</div><h4>이오리</h4><div class="rl">데이터 엔지니어</div><p>가상 문서 10종, HWPX·OCR 파서·마스킹·청킹·색인</p></div>
       <div class="tm"><div class="av" style="background:#f5b942">박</div><h4>박미금</h4><div class="rl">검색 엔지니어</div><p>한국어 토큰화, BM25·벡터·RRF·리랭킹, 권한 사전 필터</p></div>
-      <div class="tm"><div class="av" style="background:#ff8a8e">홍</div><h4>홍기흥</h4><div class="rl">백엔드 엔지니어</div><p>FastAPI·JWT·SSE·Rate limit, LLM 연동, Docker·배포</p></div>
-      <div class="tm"><div class="av" style="background:#b48cff">최</div><h4>최강남</h4><div class="rl">프론트엔드 · QA</div><p>Streamlit 화면·CSS, 골든셋 25문항·평가·pytest</p></div>
+      <div class="tm"><div class="av" style="background:#ff8a8e">홍</div><h4>홍기흥</h4><div class="rl">백엔드 엔지니어</div><p>OAuth 2.1 인가·리소스 서버, SSE·Rate limit, Docker·배포</p></div>
+      <div class="tm"><div class="av" style="background:#b48cff">최</div><h4>최강남</h4><div class="rl">프론트엔드 · QA</div><p>Streamlit 화면·CSS, 골든셋 30문항·Ragas 품질 게이트·pytest</p></div>
     </div>
     <p class="reveal" style="margin-top:34px;color:var(--sub2);font-size:13.5px">커리큘럼 Day002~043 범위 — 문서 파싱·청킹·임베딩·하이브리드 검색·리랭킹·권한 필터·인용 답변·Ragas 방식 평가. 기술마다 수업 Day 번호와 파일 위치를 대응시킨 표는 저장소의 <b style="color:var(--sub)">docs/00_커리큘럼_Day_매핑.md</b>에 있습니다.</p>
   </div>
@@ -470,7 +471,7 @@ footer .links a:hover{color:var(--gold)}
         <tr><th style="width:30%">한계</th><th>영향과 계획</th></tr>
         <tr><td>해시 임베딩은 의미를 모릅니다</td><td>사전에 없는 동의어를 놓칩니다. 실제 임베딩 모델로 교체해 비교표를 다시 만들 계획 — 교체 지점은 인터페이스로 분리돼 있습니다</td></tr>
         <tr><td>매매 권유 감지가 정규식입니다</td><td>돌려 말하는 질문을 놓칠 수 있습니다. 최종 프로젝트(stockpick)에서 LLM 분류기 + Guardrails로 확장합니다 (Day089)</td></tr>
-        <tr><td>문서가 8종·36청크로 적습니다</td><td>검색 방식 간 품질 차이가 작게 나옵니다. 규모를 키운 최종 프로젝트에서 Knowledge Lake(pgvector)로 확장합니다</td></tr>
+        <tr><td>문서가 10종·48청크로 적습니다</td><td>검색 방식 간 품질 차이가 작게 나옵니다. 규모를 키운 최종 프로젝트에서 Knowledge Lake(pgvector)로 확장합니다</td></tr>
         <tr><td>Docker·Redis는 미검증입니다</td><td>파일은 작성했지만 작성 PC에 Docker가 없어 실행 확인을 못 했습니다. 문서에도 미검증으로 표시 — 실행하지 않은 것을 검증됐다고 적지 않습니다</td></tr>
         <tr><td>모의 LLM이 기본입니다</td><td>API 키 없이 누구나 재현 가능한 대신 답변 문장이 단순합니다. 키를 넣으면 Gemini/GPT로 동작하며, 인용 검증 실패 시 모의 답변으로 안전하게 대체됩니다</td></tr>
       </table>

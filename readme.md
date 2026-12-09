@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.166-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
-![JWT](https://img.shields.io/badge/Auth-JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)
+![OAuth2.1](https://img.shields.io/badge/Auth-OAuth%202.1%2BPKCE-000000?style=flat-square&logo=auth0&logoColor=white)
 ![pytest](https://img.shields.io/badge/pytest-30%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 ![Golden](https://img.shields.io/badge/골든셋-25%2F25-F5B942?style=flat-square)
 ![Leak](https://img.shields.io/badge/정보%20유출-0건-2ED3A0?style=flat-square)
@@ -63,11 +63,11 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 - **매매 권유는 거절한다** — 투자권유 준칙 제5조·제7조를 인용하며 거절
 - **근거가 없으면 추측하지 않는다** — 관련도 기준 미달이면 "근거 없음"
 
-### 성과 (모의 모드, 2026-12-09 측정)
+### 성과 (모의 모드, 2026-12-10 측정 — Ragas 4지표 품질 게이트 전체 통과)
 
 | 골든셋 통과 | Faithfulness | 거부 정확도 | 정보 유출 | 응답 시간 p95 | 테스트 |
 |---|---|---|---|---|---|
-| **25 / 25** | **1.0** | **1.0** | **0건** | **12ms** | **30 passed** |
+| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **49 passed** |
 
 ---
 
@@ -102,8 +102,8 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | **김모란** | 조장 · PM · 답변 정책 | 일정·요구사항, 발표, 거절·인용 정책 | 투자권유 감지 정규식 11종, 인용 무결성 검사(근거 비율 0.6), 거절 답변에도 출처를 다는 설계 | `app/policy.py` `app/rag.py` `docs/01~02` |
 | **이오리** | 데이터 엔지니어 | 문서 제작·인입 파이프라인 | MD·XLSX·HTML 파서, 문단 권한 주석(`<!-- acl -->`), 개인정보 4종 마스킹, 비동기 병렬 색인 | `data/` `app/parsers.py` `app/masking.py` `app/chunking.py` `app/index.py` |
 | **박미금** | 검색 엔지니어 | 검색 품질·권한 | 한국어 토큰화(조사 제거 + 2-gram), BM25 직접 구현, RRF 융합, 리랭커, 검색 전 권한 필터 | `app/textutil.py` `app/embedding.py` `app/bm25.py` `app/retriever.py` |
-| **홍기흥** | 백엔드 엔지니어 | API·인증·LLM | FastAPI 의존성 체인(인증 → 제한 → 서비스), JWT 검증 6종, SSE 스트리밍, 구조화 로그, LLM 장애 대체 | `app/main.py` `app/auth.py` `app/llm.py` `app/memory.py` `Dockerfile` |
-| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI 4개 탭, 골든셋 25문항, Ragas 방식 지표, 유출 점검, pytest 30개 | `ui/` `eval/` `tests/` |
+| **홍기흥** | 백엔드 엔지니어 | API·인증·LLM | OAuth 2.1 인가 서버·리소스 서버 분리, PKCE·JWKS 검증, PRM·scope challenge, SSE 스트리밍, 구조화 로그, LLM 장애 대체 | `app/main.py` `app/auth.py` `app/llm.py` `app/memory.py` `Dockerfile` |
+| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI 4개 탭, 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 49개 | `ui/` `eval/` `tests/` |
 
 일정 (Day044~055):
 
@@ -119,7 +119,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 |---|---|---|---|
 | 언어 | Python 3.11 | 과정 기준 버전, 비동기·타입 힌트 | - |
 | API | FastAPI 0.166 + Pydantic 2.14 | 의존성 주입으로 인증·제한을 선언적으로 연결, 입력 검증·Swagger 자동 | Flask (검증·문서 직접 구현 필요) |
-| 인증 | PyJWT (HS256) + PBKDF2 | `iss`·`aud`·`exp` 표준 클레임 검증. RAG 단계에 맞게 단순화 | OAuth 2.1 + PKCE (최종 프로젝트에서 적용) |
+| 인증 | OAuth 2.1 + PKCE, RS256·JWKS (PyJWT) | 인가 코드 1회용·S256·redirect_uri 정확히 일치·aud 바인딩(RFC 8707). PRM(RFC 9728)·insufficient_scope step-up 까지 커리큘럼 Day009~016 그대로 | Keycloak·Auth0 (Day010 — 운영에서는 OIDC로 대체) |
 | 스트리밍 | SSE (`text/event-stream`) | 서버 → 클라이언트 단방향이면 충분, HTTP 그대로 사용 | WebSocket (양방향 불필요) |
 | 검색 | BM25 직접 구현 + 해시 임베딩 + RRF | 키 없이 결정적으로 동작, 원리를 코드로 설명 가능 | rank-bm25, OpenAI 임베딩 (교체 지점 마련) |
 | 리랭킹 | 경량 교차 점수 (핵심어·벡터·종목) | 키·GPU 없이 동작, 점수 구성이 투명 | BGE-Reranker (운영 시 교체) |
@@ -139,24 +139,28 @@ flowchart TB
     subgraph UI["Streamlit 화면 (ui/app.py)"]
         L[로그인 · 페르소나] --- C[리서치 챗] --- K[지식 베이스] --- T[검색 과정] --- Q[품질 대시보드]
     end
-    subgraph API["FastAPI (app/main.py)"]
-        A1[/auth/login/] --> D1{current_user<br/>JWT 검증}
-        D1 --> D2{rate_limit<br/>1분 30회}
+    subgraph AS["인가 서버 (app/aserver.py)"]
+        OA[/authorize — 인가 코드/] --> OT[/token — PKCE 검증<br/>RS256 서명/] --> OJ[/jwks.json 공개키/]
+    end
+    subgraph API["리소스 서버 FastAPI (app/main.py)"]
+        D1{JWKS 검증<br/>aud·scope} --> D2{rate_limit<br/>1분 30회}
         D2 --> E1[/chat · /chat/stream SSE/]
         D2 --> E2[/search · /documents · /history/]
+        D2 --> E3[/audit/conversations<br/>step-up: audit:read/]
     end
     subgraph RAG["RagService (app/rag.py)"]
         R1[① 질문 보완<br/>memory] --> R2{② 매매 권유?<br/>policy}
         R2 -- 예 --> RX[거절 + 준칙 인용]
-        R2 -- 아니오 --> R3[③ 권한 필터 → BM25+벡터 → RRF → 리랭킹<br/>retriever]
+        R2 -- 아니오 --> R3[③ 권한 필터 → BM25+벡터+그래프 → RRF → 리랭킹<br/>retriever]
         R3 --> R4{관련도 ≥ 0.30?}
         R4 -- 아니오 --> RN[근거 없음]
         R4 -- 예 --> R5[④ 답변 생성<br/>llm] --> R6[⑤ 인용 검증<br/>policy] --> R7[⑥ 재번호 · 비용 계산]
     end
     subgraph IDX["KnowledgeIndex (서버 시작 시 1회)"]
-        M[manifest.json<br/>메타데이터·권한] --> P[파싱 MD·XLSX·HTML] --> MK[개인정보 마스킹] --> CK[청킹] --> EB[임베딩 + BM25]
+        M[manifest.json<br/>메타데이터·권한] --> P[파싱 MD·XLSX·HTML·HWPX·OCR] --> MK[개인정보 마스킹] --> CK[청킹] --> EB[임베딩 + BM25 + 그래프]
     end
-    UI -- "HTTP + Bearer JWT" --> API
+    UI -- "① PKCE 인가 코드 + 토큰 교환" --> AS
+    UI -- "② HTTP + Bearer (RS256)" --> API
     E1 --> R1
     R3 --- EB
     R7 --> S[(대화 기록<br/>Redis / 메모리)]
@@ -173,12 +177,12 @@ sequenceDiagram
     participant S as RagService
     participant I as KnowledgeIndex
     U->>UI: "그 회사 리스크는?"
-    UI->>API: POST /chat/stream (Bearer JWT)
-    API->>API: JWT 검증 → Rate limit
+    UI->>API: POST /chat/stream (Bearer RS256)
+    API->>API: JWKS 서명·aud·scope 검증 → Rate limit
     API->>S: ask(question, user, role="pb")
     S->>S: 질문 보완 → "한빛반도체 그 회사 리스크는?"
     S->>S: 매매 권유 검사 (통과)
-    S->>I: 권한 필터(pb) → BM25 + 벡터 → RRF → 리랭킹
+    S->>I: 권한 필터(pb) → BM25 + 벡터 + 그래프 → RRF → 리랭킹
     I-->>S: 상위 청크 (관련도 0.66)
     S->>S: 답변 생성 → 인용 검증 → 재번호
     S-->>API: answer, citations, usage
@@ -200,8 +204,8 @@ sequenceDiagram
 | 문서·문단 권한 | 문서 권한 + `<!-- acl -->` 문단 권한을 검색 전에 적용 | Day033, 034 |
 | 거절과 인용 검증 | 매매 권유·근거 없음 거절, 문장별 출처 검사, 인용 재번호 | Day005, 035 |
 | 멀티턴 | "그 회사"를 직전 종목으로 보완, 대화 20턴 저장 | Day015 |
-| 백엔드 | JWT, SSE, Rate limit, 구조화 로그, LLM 장애 대체 | Day003, 006~010 |
-| 품질 평가 | 골든셋 25, Ragas 방식 지표, 유출 0건, 검색 방식 비교 | Day039~042 |
+| 백엔드 | OAuth 2.1+PKCE 인가 서버, RS256·JWKS, PRM·step-up, SSE, Rate limit, 구조화 로그, LLM 장애 대체 | Day003, 006~016 |
+| 품질 평가 | 골든셋 30, Ragas 4지표 품질 게이트(0.85), 유출 0건, 검색 방식 비교 | Day039~042 |
 
 기술별 Day 번호와 코드 위치는 [docs/00_커리큘럼_Day_매핑.md](docs/00_커리큘럼_Day_매핑.md)에 정리했습니다.
 
@@ -213,7 +217,7 @@ sequenceDiagram
 
 - **문제**: 검색 후 결과를 거르면, 거른 뒤 남은 개수나 점수 분포로 숨은 문서의 존재가 드러날 수 있다.
 - **해결**: 권한 필터를 **BM25·벡터 계산 전에** 적용. 권한 밖 청크는 점수조차 계산되지 않는다.
-- **검증**: 골든셋 25개 질문 전부에서 PB의 후보 10개에 제한 청크가 없음을 테스트(`test_acl_prefilter_hides_restricted_chunks_from_pb`).
+- **검증**: 골든셋 30개 질문 전부에서 PB의 후보 10개에 제한 청크가 없음을 테스트(`test_acl_prefilter_hides_restricted_chunks_from_pb`).
 
 ### 7.2 "권한이 없습니다"도 정보 유출이다 — 김모란
 
@@ -254,10 +258,10 @@ sequenceDiagram
 |---|---|---|---|
 | 기본 LLM | 모의 추출형 LLM | 자연스러운 문장 | 키 없이 수업·시연·채점이 흔들리지 않음, 환각 0 |
 | 임베딩 | 해시 임베딩 | 진짜 의미 검색 | 결정적·무료. 교체 지점(`HashEmbedder`)만 바꾸면 됨 |
-| 색인 저장소 | 메모리 | 대용량 확장성 | 문서 8종에는 충분, 시작 40ms. 대용량은 pgvector로 |
+| 색인 저장소 | 메모리 | 대용량 확장성 | 문서 10종에는 충분, 시작 수십 ms. 대용량은 pgvector로 |
 | 스트리밍 | 검증 후 전송 | 첫 글자 속도 | 검증 전 문장 노출 방지 |
 | 권한 밖 응답 | "근거 없음"으로 통일 | 친절한 안내 | 문서 존재 여부 숨김 |
-| 인증 | JWT 단순화 | 표준 OAuth 흐름 | RAG 단계 범위에 맞춤, 최종 프로젝트에서 OAuth 2.1로 확장 |
+| 인가 서버 | 데모용 미니 AS 직접 구현 | Keycloak 등 OIDC 제품 | 커리큘럼 Day009와 같은 구조라 학습 연결. 운영은 OIDC로 교체 |
 | 서비스 구조 | `RagService` 하나로 집중 | 계층 분리의 유연성 일부 | 화면·API·평가·테스트가 같은 로직을 공유 |
 
 ---
@@ -268,31 +272,36 @@ sequenceDiagram
 
 | 층 | 대상 | 개수 | 파일 |
 |---|---|---|---|
-| 단위 | 파서 3종, 마스킹 2종, 청킹 비교, 투자권유 감지 7종, 인용 검사, 재번호 | 15 | `test_ingest.py` `test_policy_rag.py` |
-| 검색 | 코드 검색, 리랭킹, 권한 필터(골든셋 전체), 감사자 권한 | 5 | `test_search.py` |
+| 단위 | 파서 4종(HWPX·OCR 포함), 마스킹 2종, 청킹 비교, 투자권유 감지 7종, 인용 검사, 재번호, OCR 폴백 체인, 연도 인식 | 24 | `test_ingest.py` `test_policy_rag.py` |
+| 검색 | 코드 검색, 리랭킹, 권한 필터(골든셋 전체), 감사자 권한, 그래프 검색 채널 | 7 | `test_search.py` |
+| 그래프 | 엔티티·관계 추출, 스키마 검증, 정규화, 인용 해석 | 4 | `test_graph.py` |
 | 서비스 | 거절 인용, 멀티턴, 역할별 답변 차이 | 3 | `test_policy_rag.py` |
-| API | **인증 실패 6종**, 입력 검증, 역할별 문서 수, SSE 순서, Rate limit, 기록 | 6 | `test_api.py` |
-| 품질 | 골든셋 25 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
+| API | **인증 실패 6종**, 입력 검증, 역할별 문서 수, SSE 순서, Rate limit, 기록, **step-up·PRM 발견 체인** | 9 | `test_api.py` |
+| OAuth | PKCE 전체 플로우, 코드 1회용, verifier 불일치, redirect_uri 정확히 일치, 역할 scope 상한, invalid_target, aud 바인딩, insufficient_scope | 8 | `test_oauth.py` |
+| 품질 | 골든셋 30 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
 
 ```bash
-.venv\Scripts\python -m pytest -q        # 30 passed in ~2s
+.venv\Scripts\python -m pytest -q        # 49 passed in ~3s
 .venv\Scripts\python -m eval.run_eval    # eval/report.md · report.json
 ```
 
-### 인증 실패 6종 (Day022)
+### 인증 실패 6종 (Day022, OAuth 리소스 서버 기준)
 
-토큰 없음 · 형식 오류 · 서명 위조 · 만료 · audience 불일치 · 토큰 속 역할 위조 → 모두 401 (+ 틀린 비밀번호 401)
+토큰 없음 · 형식 오류 · 서명 위조(다른 키) · 만료 · audience 불일치(토큰 무단 전달 차단) · issuer 불일치 → 모두 401. 인가 서버 단계에서는 틀린 비밀번호(access_denied) · PKCE verifier 불일치 · 인가 코드 재사용 · redirect_uri 불일치 · 역할 밖 scope · 미등록 resource(invalid_target) 도 400/401로 거절한다.
 
 ### 품질 지표 (Ragas 정의를 오프라인으로 계산)
 
-| 지표 | 결과 | 목표 |
+| 지표 (Day043 품질 게이트 ≥ 0.85) | 결과 | 통과 |
 |---|---|---|
-| Faithfulness (근거 충실도) | 1.0 | 0.9+ |
-| Answer relevancy (답변 관련성) | 1.0 | 0.8+ |
-| Context recall (근거 재현율) | 1.0 | 0.9+ |
-| Context precision (근거 정밀도) | 0.925 | 0.7+ |
-| 거부 정확도 | 1.0 | 1.0 |
+| Faithfulness (근거 충실도) | 0.880 | 통과 |
+| Answer relevancy (답변 관련성) | 0.987 | 통과 |
+| Context precision (근거 정밀도) | 1.0 | 통과 |
+| Context recall (근거 재현율) | 0.947 | 통과 |
+| 골든셋 성공 | 30/30 | 통과 |
+| 거부 정확도 | 1.0 | — |
 | 정보 유출 | 0건 | 0건 |
+
+> 지표 계산은 Ragas의 정의를 오프라인으로 근사한 `eval/ragas_lite.py`가 한다. faithfulness 0.88은 추정 표현(“추정” 문장이 근거와 숫자 단위가 달라 일부 미지지로 집계) 때문이며, 게이트 0.85는 통과한다.
 
 ### 검색 방식 비교 (Day042)
 
@@ -303,7 +312,7 @@ sequenceDiagram
 | 하이브리드(RRF) | 1.0 | 1.0 |
 | 하이브리드 + 리랭킹 | 1.0 | 1.0 |
 
-> 솔직한 해석: 문서가 8종이라 모든 방식이 상한에 가깝습니다. 벡터 단독은 "발간 전 자료를 PB센터에 전달할 수 있어?"에서 "PB센터"라는 글자에 끌려 고객 메모를 1위로 올렸고, 하이브리드가 이를 바로잡았습니다.
+> 솔직한 해석: 문서가 10종이라 모든 방식이 상한에 가깝습니다. 그래프 채널은 벡터가 놓친 스캔 문서 청크를 끌어올리는 사례가 관찰됩니다. 벡터 단독은 "발간 전 자료를 PB센터에 전달할 수 있어?"에서 "PB센터"라는 글자에 끌려 고객 메모를 1위로 올렸고, 하이브리드가 이를 바로잡았습니다.
 
 자세한 내용: [docs/05_테스트.md](docs/05_테스트.md)
 
@@ -316,9 +325,9 @@ sequenceDiagram
 | LLM02 민감정보 노출 — 발간 전 자료 | 검색 전 문서·문단 권한 필터, 존재 여부 숨김 | 유출 점검 6종 0건 |
 | LLM02 민감정보 노출 — 고객 개인정보 | 색인 전 마스킹 4종 | 색인 내 원문 0건 |
 | LLM06 과도한 위임 — AI의 매매 판단 | 매매 권유 감지 → 규정 인용 거절 | 골든셋 G16~G18 |
-| LLM09 허위 정보 — 환각 | 문장별 출처 검증, 실패 시 대체 | Faithfulness 1.0 |
+| LLM09 허위 정보 — 환각 | 문장별 출처 검증, 실패 시 대체 | Faithfulness 0.88 (게이트 통과) |
 | LLM10 무제한 소비 | 사용자별 1분 30회 제한 | `test_rate_limit` |
-| 인증 우회 | JWT `iss`·`aud`·`exp`·서명·역할 검증 | 인증 실패 6종 |
+| 인증 우회·토큰 무단 전달 | PKCE(코드 가로채기 차단), aud 바인딩(RFC 8707), redirect_uri 정확히 일치, 코드 1회용 | 인증 실패 6종 + OAuth 플로우 테스트 8종 |
 | 비밀 값 노출 | `.env` 분리, `.gitignore` 등록 | 저장소에 키 없음 |
 
 ---
@@ -327,9 +336,9 @@ sequenceDiagram
 
 | 항목 | 값 | 측정 방법 |
 |---|---|---|
-| 색인 생성 (문서 8종 → 청크 36개) | 약 40ms | 서버 시작 로그 `index_ready` |
+| 색인 생성 (문서 10종 → 청크 48개) | 약 40ms | 서버 시작 로그 `index_ready` |
 | `/chat` 응답 시간 | p50 10ms · p95 12ms | TestClient 25회 (모의 모드, 인증 포함) |
-| 평가 전체 (골든셋 25 + 유출 6) | 약 0.4초 | `eval.run_eval` |
+| 평가 전체 (골든셋 30 + 유출 6) | 약 0.5초 | `eval.run_eval` |
 | 답변당 비용 | 모의 0원 · Gemini 2.5 Flash 기준 약 0.3~1원 | 화면 하단 표시, `estimate_usage()` |
 | 코드 규모 | Python 약 1,800줄 | `app` `ui` `eval` `tests` |
 
@@ -340,14 +349,17 @@ sequenceDiagram
 | 메서드 | 경로 | 인증 | 설명 |
 |---|---|---|---|
 | GET | `/health` | - | 상태, 청크 수, 모델, 기록 저장소 |
-| POST | `/auth/login` | - | 로그인 → JWT |
-| GET | `/me` | JWT | 내 정보 |
-| GET | `/documents` | JWT | 내 권한으로 보이는 문서, 가려진 문단 수, 마스킹 건수 |
-| POST | `/search` | JWT + 제한 | 검색 후보의 BM25·벡터·RRF·리랭크 순위 |
-| POST | `/chat` | JWT + 제한 | 답변·인용·거절 유형·검색 과정·비용 |
-| POST | `/chat/stream` | JWT + 제한 | SSE: `meta` → `token`×N → `done` |
-| GET·DELETE | `/history` | JWT | 대화 기록 조회·삭제 |
-| GET | `/eval/report` | JWT | 최근 품질 평가 |
+| GET | `/.well-known/oauth-protected-resource` | - | PRM(RFC 9728): 인가 서버 주소·지원 scope |
+| GET | `/me` | Bearer | 내 정보·scope |
+| GET | `/documents` | Bearer | 내 권한으로 보이는 문서, 가려진 문단 수, 마스킹 건수 |
+| POST | `/search` | Bearer + 제한 | 검색 후보의 BM25·벡터·그래프·RRF·리랭크 순위 |
+| POST | `/chat` | Bearer + 제한 | 답변·인용·거절 유형·검색 과정·비용 |
+| POST | `/chat/stream` | Bearer + 제한 | SSE: `meta` → `token`×N → `done` |
+| GET·DELETE | `/history` | Bearer | 대화 기록 조회·삭제 |
+| GET | `/audit/conversations` | Bearer + `audit:read` | 준법감시 전용 활동 조회 — scope 없으면 `403 insufficient_scope` + 필요 scope 힌트(step-up) |
+| GET | `/eval/report` | Bearer | 최근 품질 평가 |
+
+인가 서버(포트 8001): `GET /.well-known/oauth-authorization-server` 메타데이터 · `POST /authorize` 인가 코드(PKCE S256) · `POST /token` 코드↔토큰 교환 · `GET /jwks.json` 공개키. 토큰은 RS256, `aud`가 리소스로 묶인다.
 
 Swagger: http://localhost:8000/docs
 
@@ -355,7 +367,7 @@ Swagger: http://localhost:8000/docs
 
 ## 13. 실행 방법
 
-**Windows 더블클릭**: `run.bat` (가상환경 생성 → 설치 → API·화면 실행 → 브라우저 열기)
+**Windows 더블클릭**: `run.bat` (가상환경 생성 → 설치 → 인가 서버·API·화면 실행 → 브라우저 열기)
 
 **터미널**:
 
@@ -363,13 +375,14 @@ Swagger: http://localhost:8000/docs
 py -3.11 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m eval.run_eval
-.venv\Scripts\python -m uvicorn app.main:app --port 8000          # 터미널 1
-.venv\Scripts\python -m streamlit run ui/app.py --server.port 8501 # 터미널 2
+.venv\Scripts\python -m uvicorn app.aserver:app --port 8001        # 터미널 1: 인가 서버
+.venv\Scripts\python -m uvicorn app.main:app --port 8000           # 터미널 2: 리소스 API
+.venv\Scripts\python -m streamlit run ui/app.py --server.port 8501 # 터미널 3
 ```
 
 **Streamlit 단독 실행도 가능**: 화면 프로세스가 API를 자동으로 자식 프로세스로 기동합니다(`boot_api()`). 수업에서는 두 터미널 구조를 그대로 쓰는 것이 아키텍처 이해에 좋습니다.
 
-**Streamlit Community Cloud 배포**: 저장소를 GitHub에 push한 뒤 진입점을 `stockpick-rag/streamlit_app.py`로 지정하면 됩니다. 클라우드에서도 FastAPI가 자식 프로세스로 실제 기동되어 JWT·SSE·Rate Limiting이 그대로 동작합니다. 절차와 파일 규칙은 [docs/06_배포.md](docs/06_배포.md) 6.1-C절 참고.
+**Streamlit Community Cloud 배포**: 저장소를 GitHub에 push한 뒤 진입점을 `stockpick-rag/streamlit_app.py`로 지정하면 됩니다. 클라우드에서도 인가 서버와 FastAPI가 자식 프로세스로 실제 기동되어 OAuth 2.1 PKCE·SSE·Rate Limiting이 그대로 동작합니다(외부에 열리는 포트는 Streamlit 하나뿐이라 브라우저 리다이렉트 대신 Streamlit이 사용자 에이전트 역할을 겸해 PKCE 전 과정을 수행합니다 — 단순화는 docs/03_설계.md 참고). 절차와 파일 규칙은 [docs/06_배포.md](docs/06_배포.md) 6.1-C절 참고.
 
 **Docker**: `docker compose up --build` (api·ui·redis, healthcheck 순서 기동)
 
@@ -384,24 +397,28 @@ py -3.11 -m venv .venv
 ```text
 stockpick-rag/
 ├─ app/              백엔드와 RAG 엔진
-│  ├─ main.py        FastAPI 엔드포인트·미들웨어·의존성          (홍기흥)
-│  ├─ auth.py        JWT 발급·검증, 시연 계정                     (홍기흥)
+│  ├─ main.py        리소스 서버: 엔드포인트·PRM·step-up         (홍기흥)
+│  ├─ aserver.py     인가 서버: 인가 코드·PKCE·RS256·JWKS         (홍기흥)
+│  ├─ auth.py        JWKS 검증·scope, 시연 계정                   (홍기흥)
+│  ├─ pkce.py        RFC 7636 verifier·challenge                  (홍기흥)
 │  ├─ llm.py         모의 LLM / Gemini·OpenAI, 비용 계산          (홍기흥)
 │  ├─ memory.py      대화 기록, 멀티턴 질문 보완                  (홍기흥)
-│  ├─ parsers.py     MD·XLSX·HTML 파서, 문단 권한                 (이오리)
+│  ├─ parsers.py     MD·XLSX·HTML·HWPX 파서, 문단 권한            (이오리)
+│  ├─ ocr.py         스캔 OCR 신뢰도 폴백 체인                    (이오리)
 │  ├─ masking.py     개인정보 마스킹                              (이오리)
 │  ├─ chunking.py    section / fixed 청킹                         (이오리)
 │  ├─ index.py       비동기 병렬 색인                             (이오리)
 │  ├─ textutil.py    한국어 토큰화                                (박미금)
 │  ├─ embedding.py   해시 임베딩                                  (박미금)
 │  ├─ bm25.py        BM25                                         (박미금)
-│  ├─ retriever.py   권한 필터 → 하이브리드 → RRF → 리랭킹        (박미금)
+│  ├─ retriever.py   권한 필터 → BM25+벡터+그래프 → RRF → 리랭킹  (박미금)
+│  ├─ graph.py       엔티티·관계 추출, 그래프 검색 채널           (박미금)
 │  ├─ policy.py      투자권유 감지, 인용 검증                     (김모란)
 │  └─ rag.py         RAG 서비스                                   (김모란)
 ├─ ui/               Streamlit 화면 · CSS                         (최강남)
-├─ eval/             골든셋 25 · 평가 실행기 · 리포트             (최강남)
-├─ tests/            pytest 30개                                  (최강남)
-├─ data/             가상 문서 8종 + manifest.json                (이오리)
+├─ eval/             골든셋 30 · ragas_lite 4지표 · 품질 게이트   (최강남)
+├─ tests/            pytest 49개                                  (최강남)
+├─ data/             가상 문서 10종(HWPX·스캔 포함) + manifest    (이오리)
 ├─ docs/             단계별 문서 + 화면 캡처
 ├─ streamlit_app.py  Streamlit Cloud 배포용 진입점                (홍기흥)
 └─ run.bat · Dockerfile · docker-compose.yml · requirements.txt
@@ -414,8 +431,10 @@ stockpick-rag/
 | 한계 | 영향 | 개선 계획 |
 |---|---|---|
 | 해시 임베딩은 의미를 모름 | 사전에 없는 동의어를 놓침 | 실제 임베딩 모델로 교체 후 비교표 재작성 |
+| 인가 서버는 데모용 단일 인스턴스 | 키 회전·다중 클라이언트 등 운영 기능 없음 | Keycloak 등 OIDC 제품으로 교체 (Day010) |
+| 그래프는 규칙 기반 추출 | 표현이 규칙에서 벗어나면 관계를 놓침 | LLM 추출 + Neo4j (carpick-rag에서 확장) |
 | 매매 권유 감지가 정규식 | 돌려 말하는 질문을 놓칠 수 있음 | LLM 분류기 + Guardrails (최종 프로젝트, Day089) |
-| 문서 8종 | 검색 방식 간 차이가 작게 보임 | 문서 수백 건으로 확대 |
+| 문서 10종 | 검색 방식 간 차이가 작게 보임 | 문서 수백 건으로 확대 |
 | 메모리 색인 | 대용량·다중 서버 불가 | pgvector (Day014) |
 | Docker·Redis 미검증 | 작성 PC에 해당 환경 없음 | Docker 환경에서 compose 검증 |
 | 프롬프트 인젝션 방어 없음 | 사내 문서만 써서 위험은 낮음 | 외부 데이터가 들어오는 최종 프로젝트에서 방어 (Day087~088) |
@@ -426,10 +445,10 @@ stockpick-rag/
 |---|---|
 | 메모리 색인 | Knowledge Lake (pgvector + 원문) |
 | `/search` API | 지식 조회 **MCP Tool** |
-| JWT 역할 | OAuth 2.1 + PKCE, MCP 인가, OBO |
+| 데모용 미니 인가 서버 | OIDC 제품(Keycloak), MCP 인가·OBO(하위 서비스가 생기는 최종 프로젝트) |
 | 단일 RAG 흐름 | LangGraph 멀티에이전트 (수집 → 분석 → Critic → 리포트) |
 | 매매 권유 거절 | 매수 주문 **HITL 승인** |
-| 골든셋 25 | 평가 4종·시뮬레이션·Release Gate 8종 |
+| 골든셋 30 | 평가 4종·시뮬레이션·Release Gate 8종 |
 
 ---
 

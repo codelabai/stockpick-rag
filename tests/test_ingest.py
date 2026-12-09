@@ -1,10 +1,13 @@
 """Day024~029: 파싱·마스킹·청킹"""
+import base64
+import json
 import re
 
 from app.chunking import chunk_fixed, chunk_section
 from app.config import settings
 from app.masking import mask_pii
-from app.parsers import parse_html, parse_markdown, parse_xlsx
+from app.ocr import Page, normalize_old_text, process_page
+from app.parsers import parse_html, parse_hwpx, parse_markdown, parse_xlsx
 
 RAW = settings.data_dir / "raw"
 
@@ -43,3 +46,32 @@ def test_section_chunking_keeps_sentences_whole():
     text = "첫 문장입니다. " * 30
     assert all(c.endswith(".") for c in chunk_section(text, 100))
     assert not all(c.endswith(".") for c in chunk_fixed(text, 100))  # 고정 길이는 문장을 자른다
+
+
+def test_hwpx_articles_and_tables(index):
+    """Day025: HWPX 규정 문서는 '제n조'와 표 행으로 풀린다."""
+    secs = parse_hwpx(RAW / "compliance/internal_control.hwpx")
+    assert any(s.heading.startswith("제2조") for s in secs)
+    table_rows = [s for s in secs if s.heading.startswith("표")]
+    assert len(table_rows) == 4
+    assert "면직 및 고발 조치" in table_rows[0].text
+    assert index.docs["CMP-INTERNAL"].chunks > 0
+
+
+def test_scan_ocr_fallback_chain(index):
+    """Day027: 빠른 OCR → 정확한 OCR → 사람 검토 폴백. needs_review 페이지는 색인되지 않는다."""
+    payload = json.loads((RAW / "reports/hanbit_annual_2024.scan").read_text(encoding="utf-8"))
+    results = [process_page(Page(pg["number"], image=base64.b64decode(pg["image_b64"]))) for pg in payload["pages"]]
+    methods = [r.method for r in results]
+    assert methods == ["ocr_fast", "ocr_accurate", "needs_review"]
+    assert results[1].cost > results[0].cost  # 2차 OCR 까지 간 페이지가 비용이 더 크다
+    scan_chunks = [c for c in index.chunks if c.doc_id == "RPT-HANBIT-2024"]
+    assert len(scan_chunks) == 2  # needs_review 페이지는 없다
+    assert all("신뢰도" in c.heading for c in scan_chunks)
+
+
+def test_old_document_normalization():
+    """Day027: 전각 문자와 한자 용어가 정리된다."""
+    text, notes = normalize_old_text("2024년 賣上（연간）은 15조 원이다ㆍ")
+    assert "매출(賣上)" in text and "·" in text and "(연간)" in text
+    assert any("賣上" in n for n in notes)

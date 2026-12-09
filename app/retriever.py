@@ -23,13 +23,36 @@ class Hit:
     bm25_rank: int | None
     vector_rank: int | None
     rrf: float
+    graph_rank: int | None = None
     rerank: float = 0.0
 
     def to_dict(self) -> dict:
         return {"chunk_id": self.chunk.chunk_id, "doc_id": self.chunk.doc_id, "title": self.chunk.title,
                 "heading": self.chunk.heading, "text": self.chunk.text, "category": self.chunk.category,
                 "date": self.chunk.date, "bm25_rank": self.bm25_rank, "vector_rank": self.vector_rank,
-                "rrf": round(self.rrf, 4), "rerank": round(self.rerank, 3)}
+                "graph_rank": self.graph_rank, "rrf": round(self.rrf, 4), "rerank": round(self.rerank, 3)}
+
+
+def graph_channel(index: KnowledgeIndex, query: str, allowed: list[int]) -> dict[int, int]:
+    """그래프 검색 채널 (Day031 vector+BM25+graph, Day037 공유 ID).
+
+    질문에 등장하는 엔티티의 이웃 관계가 가리키는 근거 청크를 순위로 돌려준다.
+    관계의 evidence 는 벡터 인덱스와 같은 chunk_id 라서 바로 연결된다.
+    키워드도 의미도 아닌 '사실 관계' 로 찾는 경로라서, 두 채널이 놓치는 청크를 끌어온다.
+    """
+    if index.graph is None:
+        return {}
+    pos = {c.chunk_id: i for i, c in enumerate(index.chunks)}
+    allowed_set = set(allowed)
+    ranking: dict[int, int] = {}
+    rank = 0
+    for ent in index.graph.find_entities_in(query):
+        for rel in index.graph.neighbors(ent, hops=1):
+            i = pos.get(rel.evidence)
+            if i is not None and i in allowed_set and i not in ranking:
+                rank += 1
+                ranking[i] = rank
+    return ranking
 
 
 def rerank_score(query: str, chunk: Chunk, vec_sim: float) -> float:
@@ -52,7 +75,8 @@ def rerank_score(query: str, chunk: Chunk, vec_sim: float) -> float:
     return 0.55 * coverage + 0.25 * max(vec_sim, 0.0) + 0.20 * ticker
 
 
-def search(index: KnowledgeIndex, query: str, role: str, k: int = 4, candidates: int = 10) -> dict:
+def search(index: KnowledgeIndex, query: str, role: str, k: int = 4, candidates: int = 10,
+             use_graph: bool = True) -> dict:
     allowed = [i for i, c in enumerate(index.chunks) if c.visible_to(role)]
     if not allowed:
         return {"hits": [], "candidates": [], "allowed": 0}
@@ -62,12 +86,13 @@ def search(index: KnowledgeIndex, query: str, role: str, k: int = 4, candidates:
     bm_rank = {i: r for r, (s, i) in enumerate(bm[:candidates], 1) if s > 0}
     vec_rank = {i: r for r, (_, i) in enumerate(vs[:candidates], 1)}
     vec_sim = {i: s for s, i in vs}
+    g_rank = graph_channel(index, query, allowed) if use_graph else {}
     fused: dict[int, float] = {}
-    for ranks in (bm_rank, vec_rank):
+    for ranks in (bm_rank, vec_rank, g_rank):
         for i, r in ranks.items():
             fused[i] = fused.get(i, 0.0) + 1.0 / (RRF_K + r)
     pool = sorted(fused, key=fused.get, reverse=True)[:candidates]
-    hits = [Hit(index.chunks[i], bm_rank.get(i), vec_rank.get(i), fused[i]) for i in pool]
+    hits = [Hit(index.chunks[i], bm_rank.get(i), vec_rank.get(i), fused[i], g_rank.get(i)) for i in pool]
     before = [h.chunk.chunk_id for h in hits]
     for h, i in zip(hits, pool):
         h.rerank = rerank_score(query, h.chunk, vec_sim[i])

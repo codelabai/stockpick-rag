@@ -7,19 +7,23 @@
 
 | Day | 수업 주제 | 이 프로젝트에서 쓰인 곳 | 파일 |
 |---|---|---|---|
-| Day002 | Advanced Python 비동기 | 문서 8종을 `asyncio.gather` + `asyncio.to_thread`로 병렬 파싱 | `app/index.py` `build_async()`, `_load_doc()` |
+| Day002 | Advanced Python 비동기 | 문서 10종을 `asyncio.gather` + `asyncio.to_thread`로 병렬 파싱 | `app/index.py` `build_async()`, `_load_doc()` |
 | Day003 | LLM API (스트리밍·구조화 출력·tool use) | Gemini/OpenAI 호출, `temperature=0`, 시스템 프롬프트 분리 | `app/llm.py` `RemoteLLM` |
 | Day004 | 골든 평가셋·비용 계산 | 답변마다 입력/출력 토큰과 원화 비용 계산, 골든셋의 출발점 | `app/llm.py` `estimate_usage()`, `eval/golden.jsonl` |
 | Day005 | AI 거버넌스·OWASP LLM Top 10 | 매매 권유 차단(과도한 위임 방지), 출처 강제(환각 방지), 민감정보 노출 방지 | `app/policy.py`, `app/masking.py` |
 | Day006 | FastAPI 프로젝트 구조 | `app/` 패키지 분리, `lifespan`에서 색인 1회 생성 | `app/main.py`, `app/config.py` |
 | Day007 | 의존성 주입·Pydantic v2 | `Depends(current_user)`, `Depends(rate_limit)`, `Depends(svc)`, `AskIn`·`LoginIn` 검증 | `app/main.py`, `app/auth.py` |
 | Day008 | SSE·WebSocket 스트리밍 | `/chat/stream` → `meta` → `token`×N → `done` 이벤트 | `app/main.py` `chat_stream()`, `ui/app.py` `stream_chat()` |
-| Day009 | OAuth 2.1 + PKCE | (단순화) 사내 계정 로그인 + JWT. 토큰의 `iss`·`aud`·`exp` 검증은 그대로 적용 | `app/auth.py` |
+| Day009 | OAuth 2.1 + PKCE | 인가 코드 + PKCE S256 + RS256·JWKS 미니 인가 서버. 코드 1회용·redirect_uri 정확히 일치 | `app/aserver.py` `app/pkce.py` |
+| Day011 | PRM (RFC 9728) | `/.well-known/oauth-protected-resource` + 401 `WWW-Authenticate` 힌트 → 클라이언트 자동 발견 | `app/main.py` `test_prm_discovery_chain` |
+| Day012 | Resource Indicator (RFC 8707) | 토큰 요청의 `resource=` → `aud` 바인딩, 미등록 resource는 `invalid_target` | `app/aserver.py` `test_aud_binding_in_issued_token` |
+| Day013 | Confused Deputy 차단 | 다른 리소스용 토큰(aud 불일치)은 리소스 서버가 거절 — 토큰 무단 전달 무력화 | `tests/test_api.py` aud 불일치 케이스 |
+| Day016 | Scope challenge·Step-up | 준법감시 전용 `/audit/conversations` — 권한 없으면 `403 insufficient_scope` + 필요 scope 힌트 | `app/main.py` `test_stepup_audit_endpoint` |
 | Day010 | Rate limiting·구조화 로깅 | 사용자별 1분 30회 제한(429), 요청마다 JSON 로그와 `x-request-id` | `app/main.py` `rate_limit()`, `access_log()` |
 | Day015 | Redis 대화 상태 | 대화 기록 저장소 (REDIS_URL 있으면 Redis, 없으면 메모리) | `app/memory.py` `ConversationStore` |
 | Day019 | docker compose healthcheck | api·redis 헬스체크 후 ui 기동 | `docker-compose.yml` |
 | Day020 | Streamlit 채팅 UI | 리서치 데스크 화면 4개 탭 | `ui/app.py`, `ui/style.css` |
-| Day022 | 인증 실패 6종 테스트 | 토큰 없음·형식 오류·서명 위조·만료·audience 불일치·역할 위조 | `tests/test_api.py` `test_auth_failures_six` |
+| Day022 | 인증 실패 6종 테스트 | 토큰 없음·형식 오류·서명 위조·만료·audience 불일치·issuer 불일치 (+ OAuth 플로우 거절 6종) | `tests/test_api.py` `tests/test_oauth.py` |
 
 ## 2. LLM·고급 RAG (Day023~043)
 
@@ -60,8 +64,8 @@
 
 | Day | 주제 | 이유 / 다른 예시 프로젝트 |
 |---|---|---|
-| Day011~013, 016~017 | MCP 인가 (PRM·Resource Indicator·Confused Deputy·Step-up·OBO) | MCP를 쓰지 않는 RAG 단계라 해당 없음. 최종 프로젝트 **stockpick**에서 적용 |
+| Day017 | OBO | 하위 서비스 호출이 없어 이 프로젝트에는 해당 없음. MCP 서버를 호출하는 최종 프로젝트 **stockpick**에서 적용 |
 | Day014 | PostgreSQL + pgvector | 데이터가 작아 메모리 색인 사용. 문서 수만 건 이상이면 `index.py`의 저장소를 pgvector로 교체 |
-| Day025 | HWP 파싱 | 예시 **buddypick**(사내 규정 HWP)에서 다룸 |
-| Day027 | 스캔 PDF OCR | 예시 **carpick-rag**(성능점검기록부 스캔)에서 다룸 |
-| Day036~038 | GraphRAG·Text2Cypher | 예시 **carpick-rag**(차종-부품-리콜 그래프)에서 다룸 |
+| Day025 | HWP 파싱 | HWPX(ZIP+XML) 내부통제규정 파싱 — 조(條) 단위 분할, 표 구조 추출 | `app/parsers.py` `parse_hwpx()` |
+| Day027 | 스캔 PDF OCR | 텍스트층 → 빠른 OCR → 정확한 OCR → 사람 검토 신뢰도 폴백 체인. `needs_review`는 색인 제외 | `app/ocr.py` |
+| Day036~037 | GraphRAG | 제약 스키마 엔티티·관계 추출, 그래프가 BM25·벡터와 함께 검색의 세 번째 채널 (Day031 vector+BM25+graph 결합). Text2Cypher·Neo4j는 **carpick-rag**에서 | `app/graph.py` `app/retriever.py` |
