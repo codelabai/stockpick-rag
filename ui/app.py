@@ -97,7 +97,10 @@ ss.setdefault("trace", None)
 
 def api(method: str, path: str, **kw):
     headers = {"Authorization": f"Bearer {ss.token}"} if ss.token else {}
-    return httpx.request(method, f"{API}{path}", headers=headers, timeout=30, **kw)
+    r = httpx.request(method, f"{API}{path}", headers=headers, timeout=30, **kw)
+    if r.status_code >= 400:
+        raise RuntimeError(f"API {path} -> {r.status_code}: {r.text[:300]}")
+    return r
 
 
 def ticker_html() -> str:
