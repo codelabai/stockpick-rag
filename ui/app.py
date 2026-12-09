@@ -99,7 +99,9 @@ def api(method: str, path: str, **kw):
     headers = {"Authorization": f"Bearer {ss.token}"} if ss.token else {}
     r = httpx.request(method, f"{API}{path}", headers=headers, timeout=30, **kw)
     if r.status_code >= 400:
-        raise RuntimeError(f"API {path} -> {r.status_code}: {r.text[:300]}")
+        st.error(f"API {path} -> {r.status_code}")
+        st.code(r.text[:600])
+        st.stop()
     return r
 
 
