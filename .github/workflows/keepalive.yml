@@ -17,7 +17,7 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     env:
       APP_URL: ${{ vars.STREAMLIT_APP_URL || 'https://stockpick-rag.streamlit.app' }}
     steps:
@@ -44,19 +44,38 @@ jobs:
 
             // 앱이 잠들어 있으면 깨우기 버튼을 누른다
             const wake = page.getByRole('button', { name: /back up|wake/i });
-            if (await wake.count() > 0) {
+            if ((await wake.count()) > 0) {
               console.log('App was sleeping — clicking wake button');
               await wake.first().click();
             }
 
-            // 파이썬 앱이 부팅되고 웹소켓 세션이 열려 로그인 화면이
-            // 렌더링될 때까지 기다린다 (김모란 카드는 로그인 화면에만 있다)
-            await page.waitForSelector('text=김모란', { timeout: 180000 });
-            console.log('App is awake — websocket session established');
+            // 웹소켓 세션은 페이지 접속 즉시 열리므로 이 시점에서 이미
+            // 슬립 타이머는 리셋된다. 아래 대기는 파이썬 앱 부팅 확인용이다.
+            // 최소 사양 컨테이너라 콜드스타트에 1분 이상 걸릴 수 있다.
+            try {
+              await page.waitForSelector('text=STOCKPICK', { timeout: 300000 });
+              console.log('Python app booted — login screen rendered');
+            } catch (e) {
+              const body = (await page.evaluate(() => document.body.innerText)).slice(0, 500);
+              console.log('App content not confirmed. Body text: ' + JSON.stringify(body));
+              await page.screenshot({ path: 'keepalive-timeout.png' });
+              console.log('::error::login screen did not render in time');
+              process.exit(1);
+            }
 
             // 세션 활동이 충분히 기록되도록 잠시 유지
             await page.waitForTimeout(10000);
+            await page.screenshot({ path: 'keepalive.png' });
             await browser.close();
             console.log('Done');
-          })().catch(e => { console.error(e.message); process.exit(1); });
+          })().catch(async e => { console.error(e.message); process.exit(1); });
           "
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keepalive-screenshot
+          path: keepalive*.png
+          retention-days: 7
+          if-no-files-found: ignore
