@@ -159,6 +159,14 @@ def jwks() -> dict:
     return {"keys": [jwk]}
 
 
+def _build_sig() -> str:
+    try:
+        from .buildsig import code_hash
+        return code_hash()
+    except Exception:
+        return ""
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "issuer": ISSUER}
+    return {"status": "ok", "issuer": ISSUER, "build": _build_sig()}

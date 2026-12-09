@@ -31,37 +31,87 @@ def boot_api() -> str:
     OAuth 인가 서버가 실제로 HTTP 로 동작하도록 하기 위한 기동기다. API_URL 이 localhost 가
     아니면(외부 서버를 쓰는 경우) 아무것도 하지 않는다.
     """
+    import signal
     import subprocess
     import sys
     import time
     from urllib.parse import urlparse
 
-    def alive(url: str) -> bool:
+    def health(url: str) -> dict | None:
         try:
-            httpx.get(f"{url}/health", timeout=1.5)
-            return True
-        except httpx.HTTPError:
-            return False
+            return httpx.get(f"{url}/health", timeout=1.5).json()
+        except (httpx.HTTPError, ValueError):
+            return None
 
-    if alive(API) and alive(AS_URL):
-        return "already-running"
+    def kill_listener(port: int) -> None:
+        """포트를 점유한 프로세스를 종료한다. 컨테이너 재시작 후 살아남는 좀비 정리용."""
+        if os.name == "nt":
+            out = subprocess.run(["netstat", "-ano"], capture_output=True, text=True).stdout
+            for line in out.splitlines():
+                if f":{port} " in line and "LISTENING" in line:
+                    subprocess.run(["taskkill", "/PID", line.split()[-1], "/F", "/T"],
+                                   capture_output=True)
+            return
+        inodes = set()
+        for proto in ("/proc/net/tcp", "/proc/net/tcp6"):
+            try:
+                for line in Path(proto).read_text().splitlines()[1:]:
+                    parts = line.split()
+                    if parts[3] == "0A" and int(parts[1].split(":")[1], 16) == port:  # 0A = LISTEN
+                        inodes.add(parts[9])
+            except OSError:
+                pass
+        if not inodes:
+            return
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                for fd in (entry / "fd").iterdir():
+                    try:
+                        if os.readlink(fd) in {f"socket:[{i}]" for i in inodes}:
+                            os.kill(int(entry.name), signal.SIGTERM)
+                            break
+                    except OSError:
+                        continue
+            except OSError:
+                continue
+
     url = urlparse(API)
     if url.hostname not in ("localhost", "127.0.0.1") or os.getenv("STOCKPICK_NO_SPAWN"):
         return "external-or-disabled"
+
     root = Path(__file__).resolve().parent.parent
+    import sys as _sys
+    if str(root) not in _sys.path:
+        _sys.path.insert(0, str(root))
+    from app.buildsig import code_hash
+    mine = code_hash(root)
+
+    def build_of(h: dict | None) -> str:
+        return (h or {}).get("build", "")
+
+    api_h, as_h = health(API), health(AS_URL)
+    if build_of(api_h) == build_of(as_h) == mine:
+        return "already-running"  # 정품 자식들이 살아 있다 — 채택
+
+    # 좀비(구 버전·무작위 프로세스)를 정리하고 새로 띄운다
+    for h, port in ((api_h, url.port or 8000), (as_h, urlparse(AS_URL).port or 8001)):
+        if h is not None:
+            kill_listener(port)
+    time.sleep(2.0)
+
     log = open(root / ".api_boot.log", "ab")
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-    if not alive(AS_URL):
-        as_port = urlparse(AS_URL).port or 8001
-        subprocess.Popen([sys.executable, "-m", "uvicorn", "app.aserver:app",
-                          "--host", "127.0.0.1", "--port", str(as_port)],
-                         cwd=str(root), stdout=log, stderr=log, creationflags=flags)
-    if not alive(API):
-        subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
-                          "--host", "127.0.0.1", "--port", str(url.port or 8000)],
-                         cwd=str(root), stdout=log, stderr=log, creationflags=flags)
-    for _ in range(100):
-        if alive(API) and alive(AS_URL):
+    subprocess.Popen([sys.executable, "-m", "uvicorn", "app.aserver:app",
+                      "--host", "127.0.0.1", "--port", str(urlparse(AS_URL).port or 8001)],
+                     cwd=str(root), stdout=log, stderr=log, creationflags=flags)
+    subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
+                      "--host", "127.0.0.1", "--port", str(url.port or 8000)],
+                     cwd=str(root), stdout=log, stderr=log, creationflags=flags)
+    for _ in range(150):
+        api_h, as_h = health(API), health(AS_URL)
+        if build_of(api_h) == build_of(as_h) == mine:
             return "spawned"
         time.sleep(0.2)
     return "failed"

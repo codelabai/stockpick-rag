@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import logging
 import time
 import uuid
@@ -132,12 +133,21 @@ class AskIn(BaseModel):
 
 
 # ---------- 엔드포인트 ----------
+def _build_sig() -> str:
+    try:
+        from .buildsig import code_hash
+        return code_hash()
+    except Exception:
+        return ""
+
+
 @app.get("/health")
 def health():
     s = state.service
     return {"status": "ok" if s else "starting", "chunks": len(s.index.chunks) if s else 0,
             "model": s.llm.name if s else None, "memory": s.store.backend if s else None,
-            "embedder": s.index.embedder.name if s else None}
+            "embedder": s.index.embedder.name if s else None,
+            "build": _build_sig()}
 
 
 @app.get(PRM_PATH)
