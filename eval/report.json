@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generated_at": "2026-12-10T01:30:14",
+    "generated_at": "2026-12-10T01:38:54",
     "model": "mock-extractive",
     "embedder": "hash-768 (mock)",
     "golden_size": 30,
@@ -13,7 +13,7 @@
     "refusal_accuracy": 1.0,
     "leak_count": 0,
     "pii_in_index": 0,
-    "seconds": 0.76,
+    "seconds": 1.56,
     "quality_gate": {
       "faithfulness": {
         "value": 0.88,

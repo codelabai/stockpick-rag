@@ -1,6 +1,6 @@
 # stockpick-rag 품질 평가 리포트
 
-- 생성: 2026-12-10T01:30:14 / 모델: mock-extractive / 임베딩: hash-768 (mock)
+- 생성: 2026-12-10T01:38:54 / 모델: mock-extractive / 임베딩: hash-768 (mock)
 - 골든셋 30문항 중 **30문항 통과**
 
 ## 핵심 지표
