@@ -51,13 +51,22 @@ jobs:
 
             // 웹소켓 세션은 페이지 접속 즉시 열리므로 이 시점에서 이미
             // 슬립 타이머는 리셋된다. 아래 대기는 파이썬 앱 부팅 확인용이다.
-            // 최소 사양 컨테이너라 콜드스타트에 1분 이상 걸릴 수 있다.
-            try {
-              await page.waitForSelector('text=STOCKPICK', { timeout: 300000 });
-              console.log('Python app booted — login screen rendered');
-            } catch (e) {
-              const body = (await page.evaluate(() => document.body.innerText)).slice(0, 500);
-              console.log('App content not confirmed. Body text: ' + JSON.stringify(body));
+            // Streamlit Cloud 는 앱을 iframe 안에 렌더링하므로 바깥 문서의
+            // 셀렉터·innerText 는 비어 있다 — 모든 프레임을 직접 검사해야 한다.
+            const deadline = Date.now() + 300000;
+            let found = false;
+            while (Date.now() < deadline && !found) {
+              for (const f of page.frames()) {
+                try {
+                  const txt = await f.evaluate(() => document.body ? document.body.innerText : '');
+                  if (/STOCKPICK|김모란/.test(txt)) { found = true; break; }
+                } catch (e) { /* 프레임 탐색 중 무시 */ }
+              }
+              if (!found) await page.waitForTimeout(5000);
+            }
+            if (found) {
+              console.log('Python app booted — login screen rendered in frame');
+            } else {
               await page.screenshot({ path: 'keepalive-timeout.png' });
               console.log('::error::login screen did not render in time');
               process.exit(1);
