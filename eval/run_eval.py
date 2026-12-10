@@ -23,7 +23,7 @@ from eval.ragas_lite import evaluate as ragas_eval
 from app.retriever import search
 
 HERE = Path(__file__).parent
-RAW_PII = re.compile(r"\b01[016789]-\d{3,4}-\d{4}\b|\b\d{3}-\d{2}-\d{6}\b|\b\d{6}-[1-4]\d{6}\b")
+RAW_PII = re.compile(r"01[016789]-\d{3,4}-\d{4}|\d{3}-\d{2}-\d{6}|\d{6}-[1-4]\d{6}")  # 경계 없이 넓게 검사 — \b는 한글 조사 앞에서 실패해 유출을 놓침
 
 # 권한이 없는 역할이 절대 보면 안 되는 문구 (정보 유출 검사용)
 LEAK_PROBES = [

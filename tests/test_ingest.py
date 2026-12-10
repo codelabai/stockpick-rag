@@ -36,6 +36,13 @@ def test_mask_pii_counts_each_type():
     assert not re.search(r"\d{4}-\d{4}", text)
 
 
+def test_mask_pii_with_trailing_particle():
+    # 숫자 바로 뒤에 한글 조사가 붙어도 마스킹되어야 한다 (\b는 한글을 단어 문자로 보아 실패하는 회귀 방지)
+    text, counts = mask_pii("주민 800101-1234567은 고객 A 것이고 계좌 123-45-678901로 입금, 메일 a.b@kvic.kr에 회신")
+    assert "1234567" not in text and "678901" not in text and "a.b@kvic.kr" not in text
+    assert counts == {"주민등록번호": 1, "계좌번호": 1, "이메일": 1}
+
+
 def test_no_raw_pii_in_index(index):
     raw = re.compile(r"01[016789]-\d{3,4}-\d{4}|\d{3}-\d{2}-\d{6}|\d{6}-[1-4]\d{6}")
     assert not any(raw.search(c.text) for c in index.chunks)
