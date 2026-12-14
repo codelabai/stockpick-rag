@@ -133,3 +133,22 @@ def test_service_quota_notice_is_calm(index, monkeypatch):
     r = svc.ask("한빛반도체 실적 개선 요인은?", "kim.pb", "pb", remember=False)
     assert not r["refused"] and r["issues"] == [] and "AI 사용 한도 초과로 대체" in r["model"]
     assert "사용 한도 초과" in r["notice"] and "원문 발췌" in r["notice"] and FAKE_KEY not in r["notice"]
+
+
+def test_not_found_with_citation_is_clean_refusal(index):
+    """2026-12-15 라이브: Gemini 가 '- 자료에서 확인되지 않습니다 [1].' 로 답해 빨간 인용 검증 메모가 뜨던 사례."""
+    from app.rag import _not_found
+
+    for text in ("- 자료에서 확인되지 않습니다 [1].", "자료에서 확인되지 않습니다.", "* 자료에서 확인되지 않습니다[2]"):
+        assert _not_found(text), text
+    assert not _not_found("- 한빛반도체 목표주가는 자료에서 확인되지 않습니다 [1].")   # 부분 답변은 그대로 검증
+
+    class CitesNotFound:
+        name = "gemini-test"
+
+        def answer(self, q, sources):
+            return "- 자료에서 확인되지 않습니다 [1]."
+
+    svc = RagService(index, llm=CitesNotFound(), store=ConversationStore(redis_url=""))
+    r = svc.ask("한빛반도체 목표주가 산정 가정은?", "kim.pb", "pb", remember=False)
+    assert r["refused"] and r["refusal_type"] == "no_evidence" and r["issues"] == [] and r["notice"] is None

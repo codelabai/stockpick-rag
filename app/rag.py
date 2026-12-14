@@ -4,6 +4,8 @@ API·평가·테스트가 모두 이 클래스 하나를 쓴다. 화면이나 AP
 """
 from __future__ import annotations
 
+import re
+
 from .config import settings
 from .index import KnowledgeIndex
 from .llm import NOT_FOUND, MockLLM, QuotaExceeded, build_prompt, estimate_usage, make_llm, safe_error
@@ -30,9 +32,14 @@ def renumber(answer: str, hits: list) -> tuple[str, list]:
     return answer, [hits[n - 1] for n in used]
 
 
+_NOT_FOUND_CORE = re.sub(r"[\s.]", "", NOT_FOUND)
+
+
 def _not_found(answer: str) -> bool:
-    """모델이 근거 없음을 글머리표('- 자료에서 확인되지 않습니다.')로 써도 근거 없음으로 본다."""
-    return answer.strip().lstrip("-•* ").startswith(NOT_FOUND)
+    """모델이 근거 없음을 글머리표·인용 번호와 함께 써도('- 자료에서 확인되지 않습니다 [1].') 근거 없음으로 본다.
+    인용 번호·글머리표·공백·마침표를 걷어낸 첫머리가 근거 없음 문장인지만 본다."""
+    core = re.sub(r"\[\d+\]|[\s.\-•*]", "", answer)
+    return core.startswith(_NOT_FOUND_CORE)
 
 
 class RagService:
