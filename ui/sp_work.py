@@ -30,8 +30,10 @@ def render_result(meta: dict, answer: str) -> None:
     if u:
         html(f'<p class="sp-usage">{icon("microchip")} {esc(meta.get("model"))} · 입력 {u["input_tokens"]} / 출력 {u["output_tokens"]} 토큰 · '
              f'비용 {u["cost_krw"]}원 (실제 LLM 사용 시 약 {u["cost_krw_if_gemini"]}원)</p>')
+    if meta.get("notice"):
+        html(f'<p class="sp-usage text-gold-dark">{icon("circle-info")}<span class="min-w-0 flex-1">AI 연결 안내: {esc(meta["notice"])}</span></p>')
     if meta.get("issues"):
-        html(f'<p class="sp-usage text-up">{icon("triangle-exclamation")} 인용 검증 메모: {esc(" · ".join(meta["issues"]))}</p>')
+        html(f'<p class="sp-usage text-up">{icon("triangle-exclamation")}<span class="min-w-0 flex-1">인용 검증 메모: {esc(" · ".join(meta["issues"]))}</span></p>')
 
 
 def _ask(question: str) -> None:

@@ -1,5 +1,6 @@
 """외부 LLM 오류가 화면에 API 키를 드러내지 않는지 (2026-12-15 라이브에서 Gemini 404 오류 URL 에 키가 노출된 사건)."""
 import httpx
+import pytest
 
 from app import llm
 from app.llm import RemoteLLM, redact, safe_error
@@ -54,9 +55,8 @@ def test_service_shows_safe_issue_when_llm_fails(index):
 
     svc = RagService(index, llm=Broken(), store=ConversationStore(redis_url=""))
     r = svc.ask("한빛반도체 실적 개선 요인은?", "kim.pb", "pb", remember=False)
-    joined = " ".join(r["issues"])
-    assert r["issues"] and "LLM 오류: HTTP 404" in joined
-    assert FAKE_KEY not in joined and "googleapis" not in joined
+    assert r["notice"] and r["notice"].startswith("HTTP 404") and r["issues"] == []
+    assert FAKE_KEY not in r["notice"] and "googleapis" not in r["notice"]
     assert "LLM 오류로 대체" in r["model"]
 
 
@@ -70,3 +70,66 @@ def test_bulleted_not_found_is_clean_refusal(index):
     svc = RagService(index, llm=SaysNotFound(), store=ConversationStore(redis_url=""))
     r = svc.ask("한빛반도체 실적 개선 요인은?", "kim.pb", "pb", remember=False)
     assert r["refused"] and r["refusal_type"] == "no_evidence" and r["issues"] == []
+
+
+@pytest.fixture(autouse=True)
+def _clear_cooldown():
+    llm._COOLDOWN.clear()
+    yield
+    llm._COOLDOWN.clear()
+
+
+def _quota_response(url, retry="41s"):
+    body = {"error": {"code": 429, "message": "You exceeded your current quota", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+         "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier", "quotaValue": "20"}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": retry}]}}
+    return httpx.Response(429, request=httpx.Request("POST", url), json=body)
+
+
+def _ok(url, text="- 답 [1]"):
+    return httpx.Response(200, request=httpx.Request("POST", url), json={"candidates": [{"content": {"parts": [{"text": text}]}}]})
+
+
+def test_quota_switches_to_fallback_model_and_rests_exhausted_one(monkeypatch):
+    calls, total = [], [0]
+
+    def fake_post(url, **kw):
+        calls.append(url.split("/models/")[1].split(":")[0])
+        total[0] += 1
+        return _quota_response(url) if total[0] == 1 else _ok(url)
+
+    monkeypatch.setattr(llm.httpx, "post", fake_post)
+    m = RemoteLLM("gemini", FAKE_KEY)
+    assert m.answer("질문", ["출처"]) == "- 답 [1]"
+    assert calls == [m.models[0], m.models[1]] and m.last_model == m.models[1]
+    calls.clear()
+    m.answer("질문2", ["출처"])            # 한도 초과 모델은 쉬는 동안 다시 부르지 않는다
+    assert calls == [m.models[1]]
+
+
+def test_all_models_exhausted_raises_quota_without_hammering(monkeypatch):
+    calls = []
+
+    def fake_post(url, **kw):
+        calls.append(url)
+        return _quota_response(url)
+
+    monkeypatch.setattr(llm.httpx, "post", fake_post)
+    m = RemoteLLM("gemini", FAKE_KEY)
+    with pytest.raises(llm.QuotaExceeded) as ei:
+        m.answer("질문", ["출처"])
+    assert len(calls) == len(m.models)
+    msg = safe_error(ei.value)
+    assert "사용 한도 초과" in msg and "하루 20회" in msg and "41초" in msg and FAKE_KEY not in msg
+    with pytest.raises(llm.QuotaExceeded) as ei2:      # 모두 쉬는 중이면 호출 없이 바로 안내
+        m.answer("질문", ["출처"])
+    assert len(calls) == len(m.models) and "쉬는 중" in safe_error(ei2.value)
+
+
+def test_service_quota_notice_is_calm(index, monkeypatch):
+    monkeypatch.setattr(llm.httpx, "post", lambda url, **kw: _quota_response(url))
+    svc = RagService(index, llm=RemoteLLM("gemini", FAKE_KEY), store=ConversationStore(redis_url=""))
+    r = svc.ask("한빛반도체 실적 개선 요인은?", "kim.pb", "pb", remember=False)
+    assert not r["refused"] and r["issues"] == [] and "AI 사용 한도 초과로 대체" in r["model"]
+    assert "사용 한도 초과" in r["notice"] and "원문 발췌" in r["notice"] and FAKE_KEY not in r["notice"]

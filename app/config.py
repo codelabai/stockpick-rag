@@ -19,6 +19,9 @@ class Settings:
     openai_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     openai_model: str = field(default_factory=lambda: os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
+    # 기본 모델이 한도 초과(429)·과부하(503)일 때 차례로 쓸 대체 모델(쉼표 구분). 무료 등급 한도는 모델별로 따로 센다
+    gemini_fallback_models: tuple = field(default_factory=lambda: tuple(
+        m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-flash-lite-latest").split(",") if m.strip()))
     redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
     rate_limit_per_min: int = 30
     chunk_max_chars: int = 220

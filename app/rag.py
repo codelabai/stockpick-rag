@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .config import settings
 from .index import KnowledgeIndex
-from .llm import NOT_FOUND, MockLLM, build_prompt, estimate_usage, make_llm, safe_error
+from .llm import NOT_FOUND, MockLLM, QuotaExceeded, build_prompt, estimate_usage, make_llm, safe_error
 from .memory import ConversationStore, rewrite_query
 from .policy import CITE_RE, detect_solicitation, verify_citations
 from .retriever import search
@@ -56,7 +56,7 @@ class RagService:
         rewritten = rewrite_query(question.strip(), history)
         result = {"question": question, "rewritten": rewritten if rewritten != question.strip() else None,
                   "refused": False, "refusal_type": None, "model": self.llm.name, "citations": [],
-                  "issues": [], "trace": None}
+                  "issues": [], "notice": None, "trace": None}
 
         matched = detect_solicitation(rewritten)
         if matched:
@@ -80,9 +80,12 @@ class RagService:
                 sources = [f"{h.chunk.title} > {h.chunk.heading}: {h.chunk.text}" for h in hits]
                 try:
                     answer = self.llm.answer(rewritten, sources)
-                except Exception as e:  # 외부 LLM 장애 시에도 서비스는 계속된다
-                    answer, result["issues"] = self.fallback.answer(rewritten, sources), [f"LLM 오류: {safe_error(e)}"]
-                    result["model"] = f"{self.fallback.name} (LLM 오류로 대체)"
+                    result["model"] = getattr(self.llm, "last_model", self.llm.name)   # 대체 모델이 답했으면 그 이름
+                except Exception as e:  # 외부 LLM 장애 시에도 서비스는 계속된다 — 답변은 원문 발췌(모의)로, 사유는 안내로
+                    answer = self.fallback.answer(rewritten, sources)
+                    quota = isinstance(e, QuotaExceeded) or "HTTP 429" in safe_error(e)
+                    result["model"] = f"{self.fallback.name} ({'AI 사용 한도 초과로' if quota else 'LLM 오류로'} 대체)"
+                    result["notice"] = f"{safe_error(e)} — 이번 답변은 사내 자료 원문 발췌로 작성했어요."
                 issues = [] if _not_found(answer) else verify_citations(answer, sources)
                 if issues and self.llm is not self.fallback:
                     result["issues"] += issues

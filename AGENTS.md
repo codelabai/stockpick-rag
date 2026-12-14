@@ -39,3 +39,4 @@ npm install && npm run build:css                                     # ui/*.py �
 - 코드체(`--mono`, Tailwind `font-mono`)에는 한글 대체 글꼴로 Pretendard 를 둔다. JetBrains Mono 에 한글이 없어 Windows 고정폭 글꼴(굴림체 계열)로 떨어지면 작은 글자가 뭉개진다. 한글이 들어가는 라벨은 0.72rem 이상, 자간 0.05em 이하.
 - **LLM 오류를 화면에 그대로 쓰지 말 것** — httpx 예외 문자열에 요청 URL 이 들어가고, Gemini 키를 `params={"key": …}` 로 보내면 키가 화면에 노출된다(2026-12-15 라이브 사건). 키는 `x-goog-api-key` 헤더, 오류는 `llm.safe_error()`.
 - `gemini-2.5-flash` 는 2026-12 새 사용자에게 404. 기본값 `gemini-3.5-flash-lite`(`GEMINI_MODEL` 로 변경). 테스트는 `conftest.py` 가 키를 비워 모의 모드 고정 — 실제 키가 있으면 평가가 비결정적이 된다.
+- Gemini 429(한도 초과)는 코드 오류가 아니라 키의 무료 등급 한도 — 대체 모델 순회(`GEMINI_FALLBACK_MODELS`) + 막힌 모델 쉬게 하기(`_COOLDOWN`, retryDelay). LLM 장애 사유는 `issues`(빨강, 인용 검증용)가 아니라 `notice`(호박색 'AI 연결 안내')로.

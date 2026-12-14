@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import re
+import time
 
 import httpx
 
@@ -134,20 +135,63 @@ class MockLLM:
         return "\n".join([echo_frame(question), *lines])
 
 
+_COOLDOWN: dict[str, float] = {}   # 모델 → 다시 불러도 되는 시각(time.monotonic). 한도 초과 모델을 매번 두드리지 않는다
+MAX_COOLDOWN = 3600.0
+
+
+class QuotaExceeded(Exception):
+    """쓸 수 있는 Gemini 모델이 모두 한도 초과(429)·과부하(503)로 쉬는 중."""
+
+    def __init__(self, detail: str):
+        super().__init__(detail)
+        self.detail = detail
+
+
+def _retry_seconds(resp: httpx.Response, default: float = 60.0) -> float:
+    """429 응답이 알려 준 재시도 대기(RetryInfo.retryDelay 또는 Retry-After). 없으면 기본 60초."""
+    try:
+        for d in resp.json().get("error", {}).get("details", []):
+            if d.get("retryDelay"):
+                return float(str(d["retryDelay"]).rstrip("s"))
+    except Exception:
+        pass
+    ra = resp.headers.get("retry-after", "")
+    return float(ra) if ra.isdigit() else default
+
+
 class RemoteLLM:
     def __init__(self, provider: str, key: str):
         self.provider, self.key = provider, key
         self.name = settings.gemini_model if provider == "gemini" else settings.openai_model
+        self.models = [self.name] + ([m for m in settings.gemini_fallback_models if m != self.name] if provider == "gemini" else [])
+        self.last_model = self.name
+
+    def _gemini(self, body: dict) -> str:
+        """기본 모델 → 대체 모델 순서로 호출. 무료 등급 한도는 모델별이라, 한 모델이 429 면 다음 모델은 대개 살아 있다.
+        429·503 을 받은 모델은 Google 이 알려 준 시간만큼 쉬게 하고, 모두 쉬는 중이면 호출 없이 QuotaExceeded."""
+        last = None
+        for m in self.models:
+            if _COOLDOWN.get(m, 0.0) > time.monotonic():
+                continue
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+            r = httpx.post(url, headers={"x-goog-api-key": self.key}, json=body, timeout=30)  # 키를 URL 에 넣지 않는다 — 오류 메시지·로그에 URL 이 찍힌다
+            if r.status_code in (429, 503):
+                _COOLDOWN[m] = time.monotonic() + min(_retry_seconds(r), MAX_COOLDOWN)
+                last = r
+                continue
+            r.raise_for_status()
+            self.last_model = m
+            return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        if last is not None:
+            raise QuotaExceeded(_quota_text(last))
+        wait = max(0, int(min(_COOLDOWN.get(m, 0.0) for m in self.models) - time.monotonic()))
+        raise QuotaExceeded(f"Gemini 사용 한도 초과 — 모델 {len(self.models)}개 모두 쉬는 중, 약 {wait}초 후 다시 시도")
 
     def answer(self, question: str, sources: list[str]) -> str:
         prompt = build_prompt(question, sources)
         if self.provider == "gemini":
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:generateContent"
-            body = {"system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                    "contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0}}
-            r = httpx.post(url, headers={"x-goog-api-key": self.key}, json=body, timeout=30)  # 키를 URL 에 넣지 않는다 — 오류 메시지·로그에 URL 이 찍힌다
-            r.raise_for_status()
-            return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            return self._gemini({"system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                                 "contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0}})
         r = httpx.post("https://api.openai.com/v1/chat/completions", timeout=30,
                        headers={"Authorization": f"Bearer {self.key}"},
                        json={"model": self.name, "temperature": 0,
@@ -168,8 +212,29 @@ def redact(text: str) -> str:
     return text
 
 
+def _quota_text(resp: httpx.Response) -> str:
+    """429·503 응답을 사람이 읽을 한 줄로 — 어떤 한도(분당·일일)인지와 재시도 대기만. 키·URL 은 넣지 않는다."""
+    kind = "사용 한도 초과" if resp.status_code == 429 else "일시 과부하"
+    limit = ""
+    try:
+        for d in resp.json().get("error", {}).get("details", []):
+            for v in d.get("violations", []):
+                qid, qv = str(v.get("quotaId", "")), v.get("quotaValue")
+                per = "하루" if "PerDay" in qid else "분당" if "PerMinute" in qid else ""
+                if per and qv:
+                    limit = f" · {per} {qv}회 한도"
+                    break
+    except Exception:
+        pass
+    return redact(f"Gemini {kind}(HTTP {resp.status_code}){limit} · 약 {int(_retry_seconds(resp))}초 후 다시 시도")
+
+
 def safe_error(e: Exception) -> str:
     """화면에 보여도 되는 LLM 오류 요약 — 요청 URL·헤더는 넣지 않고 상태 코드와 제공자 메시지만, 키는 가린다."""
+    if isinstance(e, QuotaExceeded):
+        return e.detail
+    if isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (429, 503):
+        return _quota_text(e.response)
     if isinstance(e, httpx.HTTPStatusError):
         try:
             msg = e.response.json().get("error", {}).get("message", "")
