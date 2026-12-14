@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.166-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![OAuth2.1](https://img.shields.io/badge/Auth-OAuth%202.1%2BPKCE-000000?style=flat-square&logo=auth0&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-30%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-50%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 ![Golden](https://img.shields.io/badge/골든셋-25%2F25-F5B942?style=flat-square)
 ![Leak](https://img.shields.io/badge/정보%20유출-0건-2ED3A0?style=flat-square)
 
@@ -67,7 +67,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 
 | 골든셋 통과 | Faithfulness | 거부 정확도 | 정보 유출 | 응답 시간 p95 | 테스트 |
 |---|---|---|---|---|---|
-| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **49 passed** |
+| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **50 passed** |
 
 ---
 
@@ -84,6 +84,11 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | 그 회사 리스크는? (이어서) | "한빛반도체"로 보완 후 답변 | 같음 | 같음 |
 
 ### 화면
+
+콘셉트는 **리서치 데스크** — 증권사 리서치 리포트 지면과 시세 터미널을 합쳤습니다. 답변은 상아색 리포트 지면에 각주 번호로,
+매매 판단 요청은 "투자권유 차단" 도장으로, 검색 과정은 깔때기(전체 → 권한 → 후보 → 리랭크 → 근거)로 보여 줍니다.
+글꼴 Pretendard(눈누) · Noto Serif KR · JetBrains Mono(구글), 아이콘 Font Awesome, 사진 Unsplash, 반응형 Tailwind(사전 빌드).
+데스크톱(1440) · 태블릿(900) · 모바일(390) 폭에서 확인했습니다.
 
 | 리서치 챗 — 출처 인용·멀티턴·거절 | 검색 과정 — 권한 필터부터 리랭킹까지 |
 |---|---|
@@ -103,7 +108,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | **이오리** | 데이터 엔지니어 | 문서 제작·인입 파이프라인 | MD·XLSX·HTML 파서, 문단 권한 주석(`<!-- acl -->`), 개인정보 4종 마스킹, 비동기 병렬 색인 | `data/` `app/parsers.py` `app/masking.py` `app/chunking.py` `app/index.py` |
 | **박미금** | 검색 엔지니어 | 검색 품질·권한 | 한국어 토큰화(조사 제거 + 2-gram), BM25 직접 구현, RRF 융합, 리랭커, 검색 전 권한 필터 | `app/textutil.py` `app/embedding.py` `app/bm25.py` `app/retriever.py` |
 | **홍기흥** | 백엔드 엔지니어 | API·인증·LLM | OAuth 2.1 인가 서버·리소스 서버 분리, PKCE·JWKS 검증, PRM·scope challenge, SSE 스트리밍, 구조화 로그, LLM 장애 대체 | `app/main.py` `app/auth.py` `app/llm.py` `app/memory.py` `Dockerfile` |
-| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI 4개 탭, 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 49개 | `ui/` `eval/` `tests/` |
+| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI(랜딩·접속·작업 화면 5개), 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 50개 | `ui/` `eval/` `tests/` |
 
 일정 (Day044~055):
 
@@ -126,7 +131,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | 문서 파싱 | openpyxl, 표준 `html.parser` | 의존성 최소화, 표 구조를 문장으로 보존 | Unstructured (무겁고 결과 제어가 어려움) |
 | LLM | 모의 추출형 LLM / Gemini 2.5 Flash / GPT-4o-mini | 기본은 키 없이 재현 가능, 키가 있으면 실제 모델 | - |
 | 대화 기록 | Redis (선택) / 메모리 | 같은 인터페이스로 환경에 따라 교체 | DB 테이블 (턴 단위 저장엔 과함) |
-| 화면 | Streamlit 1.68 + 커스텀 CSS | 과정에서 배운 도구로 빠르게, CSS로 상용 서비스 느낌 | React (과정 범위 밖) |
+| 화면 | Streamlit 1.68 + Tailwind(사전 빌드) + theme.css | 과정에서 배운 도구로 빠르게, 반응형 유틸리티로 상용 서비스 느낌 | React (과정 범위 밖) |
 | 테스트 | pytest 9.2 + FastAPI TestClient | 서버를 띄우지 않고 API까지 테스트 | - |
 | 배포 | Docker Compose (api·ui·redis, healthcheck) | 한 명령으로 동일 환경 재현 | - |
 
@@ -281,7 +286,7 @@ sequenceDiagram
 | 품질 | 골든셋 30 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
 
 ```bash
-.venv\Scripts\python -m pytest -q        # 49 passed in ~3s
+.venv\Scripts\python -m pytest -q        # 50 passed in ~3s
 .venv\Scripts\python -m eval.run_eval    # eval/report.md · report.json
 ```
 
@@ -382,7 +387,7 @@ py -3.11 -m venv .venv
 
 **Streamlit 단독 실행도 가능**: 화면 프로세스가 API를 자동으로 자식 프로세스로 기동합니다(`boot_api()`). 수업에서는 두 터미널 구조를 그대로 쓰는 것이 아키텍처 이해에 좋습니다.
 
-**Streamlit Community Cloud 배포**: 저장소를 GitHub에 push한 뒤 진입점을 `stockpick-rag/streamlit_app.py`로 지정하면 됩니다. 클라우드에서도 인가 서버와 FastAPI가 자식 프로세스로 실제 기동되어 OAuth 2.1 PKCE·SSE·Rate Limiting이 그대로 동작합니다(외부에 열리는 포트는 Streamlit 하나뿐이라 브라우저 리다이렉트 대신 Streamlit이 사용자 에이전트 역할을 겸해 PKCE 전 과정을 수행합니다 — 단순화는 docs/03_설계.md 참고). 절차와 파일 규칙은 [docs/06_배포.md](docs/06_배포.md) 6.1-C절 참고.
+**Streamlit Community Cloud 배포**: 저장소를 GitHub에 push한 뒤 진입점을 저장소 루트의 `streamlit_app.py`로 지정하면 됩니다. 클라우드에서도 인가 서버와 FastAPI가 자식 프로세스로 실제 기동되어 OAuth 2.1 PKCE·SSE·Rate Limiting이 그대로 동작합니다(외부에 열리는 포트는 Streamlit 하나뿐이라 브라우저 리다이렉트 대신 Streamlit이 사용자 에이전트 역할을 겸해 PKCE 전 과정을 수행합니다 — 단순화는 docs/03_설계.md 참고). 절차와 파일 규칙은 [docs/06_배포.md](docs/06_배포.md) 6.1-C절 참고.
 
 **Docker**: `docker compose up --build` (api·ui·redis, healthcheck 순서 기동)
 
@@ -415,9 +420,10 @@ stockpick-rag/
 │  ├─ graph.py       엔티티·관계 추출, 그래프 검색 채널           (박미금)
 │  ├─ policy.py      투자권유 감지, 인용 검증                     (김모란)
 │  └─ rag.py         RAG 서비스                                   (김모란)
-├─ ui/               Streamlit 화면 · CSS                         (최강남)
+├─ ui/               Streamlit 화면: app(부팅·라우터) · sp_client · sp_kit · sp_shell · sp_public · sp_work
+│                    + theme.css · tailwind.css(npm run build:css 로 생성·커밋) · assets(로고·파비콘)   (최강남)
 ├─ eval/             골든셋 30 · ragas_lite 4지표 · 품질 게이트   (최강남)
-├─ tests/            pytest 49개                                  (최강남)
+├─ tests/            pytest 50개                                  (최강남)
 ├─ data/             가상 문서 10종(HWPX·스캔 포함) + manifest    (이오리)
 ├─ docs/             단계별 문서 + 화면 캡처
 ├─ streamlit_app.py  Streamlit Cloud 배포용 진입점                (홍기흥)

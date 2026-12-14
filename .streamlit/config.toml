@@ -1,9 +1,16 @@
 [theme]
-base = "dark"
-primaryColor = "#f5b942"
-backgroundColor = "#070d1a"
-secondaryBackgroundColor = "#0e1628"
-textColor = "#e6ebf5"
+base = "light"
+primaryColor = "#e8a317"
+backgroundColor = "#f5f6f9"
+secondaryBackgroundColor = "#eef1f6"
+textColor = "#121a2b"
+linkColor = "#2f6fec"
+borderColor = "#e3e7ef"
+showWidgetBorder = true
+baseRadius = "0.7rem"
+# 본문·제목: 눈누 Pretendard(가변, CDN) — 헤드라인(Noto Serif KR)·숫자(JetBrains Mono)는 구글 폰트(@import, ui/sp_kit.py)
+font = "Pretendard Variable:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css, sans-serif"
+headingFont = "Pretendard Variable, sans-serif"
 
 [server]
 headless = true

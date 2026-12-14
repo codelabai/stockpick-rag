@@ -32,6 +32,7 @@ def build_prompt(question: str, sources: list[str]) -> str:
 
 
 ENDINGS = re.compile(r"(인가요|인가|이야|야|나요|까|는지|은지|인지|줘|세요|어요|아요|여쭤|죠|니|냐|뭐야|어때|었어|였어|어|은|는|을|를|이|가)\s*[?？!。.]*$")
+NOUN_TAIL = re.compile(r"(은|는|이|가|을|를|이야|야|인가요|인가)$")
 WH_WORDS = re.compile(r"(얼마나|얼마|무엇|뭐|어디|언제|어떻게|왜|누구|어떤 것|어떤게|뭔가요)(였어|었어|인가요|인가|야|나요|까|는지|은지|인지|어)?\s*[?？!。.]*\s*$")
 
 
@@ -48,9 +49,13 @@ def strip_endings(text: str) -> str:
 
 def echo_frame(question: str) -> str:
     """질문의 주제를 그대로 되울리는 첫 문장. 답변이 질문에 직접 답하고 있다는 것을 보여 준다."""
-    topic = strip_endings(question)
+    q = question.strip()
+    topic = strip_endings(q)
     if len(topic) < 2:
         return "사내 자료에서 확인한 내용입니다."
+    nominal = WH_WORDS.search(q) or NOUN_TAIL.search(q.rstrip("?？!。. ")) or (topic == q and not q.endswith(("?", "？")))
+    if not nominal:  # '전달할 수 있어?'처럼 동사로 끝나면 어미를 벗길 때 '있에 대해'가 되므로 질문을 그대로 인용한다
+        return f"질문하신 \"{q}\"에 대해 사내 자료에서 확인한 내용입니다."
     return f"{topic}에 대해 사내 자료에서 확인한 내용입니다."
 
 
@@ -71,7 +76,9 @@ class MockLLM:
             date = re.search(r"공시일: (\S+)", body)
             main = body.split("주요내용:", 1)[1].strip()
             return [f"{heading}: {main} (공시일 {date.group(1) if date else '-'})"]
-        return [s for s in split_sentences(body) if not s.startswith("작성:")]
+        # 판독 불가 글자(□)가 섞여 서술어로 끝나지 않는 스캔 조각('… 사업보고서(□□□간).')은 답변 문장으로 쓰지 않는다
+        return [s for s in split_sentences(body) if not s.startswith("작성:")
+                and not ("□" in s and not s.rstrip(" .").endswith(("다", "요")))]
 
     PARTICLES = re.compile(r"(에서|으로|은|는|이|가|을|를|의|에|로|도|만|처럼|부터|까지)$")
 

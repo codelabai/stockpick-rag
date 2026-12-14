@@ -1,0 +1,37 @@
+# stockpick-rag — 작업 메모
+
+한빛증권(가상) 사내 리서치 지식 챗봇. RAG 프로젝트(과정 Day002~043 범위 — LangGraph·MCP·A2A 없음).
+라이브: https://stockpick-rag.streamlit.app (진입점 `streamlit_app.py`, 저장소 루트)
+
+## 실행 · 검증
+
+```
+py -3.11 -m venv .venv && set PYTHONUTF8=1 && .venv\Scripts\pip install -r requirements.txt   # requirements.txt 한글 주석 → UTF-8 모드 필수
+.venv\Scripts\python -m streamlit run ui/app.py --server.port 8501   # boot_api() 가 인가 서버(:8001)·API(:8000)를 자식으로 띄움
+PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 50 passed (~3초)
+.venv/Scripts/python -m pyflakes app ui eval tests streamlit_app.py
+PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval                  # eval/report.json·md 덮어씀 (커밋본은 gemini-2.5-flash 결과)
+npm install && npm run build:css                                     # ui/*.py 의 Tailwind 클래스를 바꿨으면 반드시 — ui/tailwind.css 커밋
+```
+
+- 테스트는 `run(write=False)` 라 리포트를 덮어쓰지 않는다. 리포트 갱신은 eval 을 직접 실행할 때만.
+- 계정(비밀번호 demo1234): kim.pb(PB) · lee.analyst(애널리스트, 발간 전 초안) · park.comp(준법감시, audit:read step-up 가능).
+
+## 화면 구조 (ui/)
+
+- `app.py` 부팅·라우터 · `sp_client` 세션·API·OAuth PKCE·step-up · `sp_kit` 자산·전광판·배지·리서치 노트
+  · `sp_shell` 상단바·페이지 머리·푸터 · `sp_public` 랜딩·데스크 접속 · `sp_work` 챗·지식 베이스·검색 과정·품질·준법 감사
+- 화면 이동은 `ss.page` + `go()`. `go()` 는 `scroll_top` 을 세워 다음 실행에서 stMain 을 맨 위로 올린다(st.html unsafe_allow_javascript).
+- 글꼴: Pretendard(config.toml) · Noto Serif KR · JetBrains Mono(`sp_kit.WEB_FONTS`). 아이콘 Font Awesome 6.5.2 free — 새 이름은 free 세트에 있는지 확인.
+
+## 주의 (겪은 것)
+
+- `theme.css` 에 왼쪽 꺾쇠 문자 금지(주석 포함) — st.html DOMPurify 가 style 태그를 통째로 지운다. 인라인 SVG·data:image/svg+xml img 도 지워짐 → 로고는 CSS 배경.
+- Streamlit 기본 `p, ol, ul, dl { margin-bottom: 1rem; font-size: 1rem }` 과 `.st-emotion-cache ul { padding-left: 2rem }` 을 theme.css 가 덮는다.
+  그 규칙의 특이도가 Tailwind 보다 높으니 **ul·ol·p 에 padding/mb 유틸리티를 쓰지 말고** 감싸는 div 에 준다.
+- 위젯을 담는 컨테이너 키의 `.` 은 클래스에서 `-` 가 된다(`key="in_kim.pb"` → `.st-key-in_kim-pb`).
+- UI 파이썬(sp_*.py)·config.toml 을 고치면 Streamlit 재시작해야 반영된다. CSS 는 매 실행 다시 읽는다.
+- `/health` 의 build 는 **기동 시점** 코드 해시(`BUILD`) — 요청마다 계산하면 옛 프로세스도 새 해시를 보고해 boot_api 가 좀비를 채택한다(2026-12-14 수정).
+- boot_api 의 netstat 출력은 한글 Windows 에서 cp949 → `errors="replace"` 없이 읽으면 stdout 이 None 이 된다.
+- Streamlit 채팅 rerun 중 chat_input 이 잠깐 두 개 보이는 건 일시적이다. Playwright 캡처는 `data-stale` 이 사라질 때까지 기다릴 것.
+- 화면 전체 캡처: stMain 이 내부 스크롤이라 full_page 가 뷰포트만 찍는다 → 뷰포트 높이를 크게 잡는다.

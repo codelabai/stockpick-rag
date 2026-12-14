@@ -1,7 +1,6 @@
 """Day031, Day036~038: GraphRAG — 제약 스키마 추출, 그래프 채널, 공유 ID 인용"""
-import pytest
 
-from app.graph import build_graph, mock_llm_extract, validate
+from app.graph import validate
 from app.retriever import search
 
 

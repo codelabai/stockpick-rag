@@ -29,6 +29,7 @@ from fastapi import FastAPI, Form, HTTPException
 from fastapi.responses import RedirectResponse
 
 from . import pkce
+from .buildsig import code_hash
 from .config import settings
 
 ISSUER = settings.as_url
@@ -159,14 +160,9 @@ def jwks() -> dict:
     return {"keys": [jwk]}
 
 
-def _build_sig() -> str:
-    try:
-        from .buildsig import code_hash
-        return code_hash()
-    except Exception:
-        return ""
+BUILD = code_hash()  # 기동 시점의 코드 해시 — 요청 때마다 다시 계산하면 옛 프로세스도 새 해시를 보고해 좀비 판별이 무력해진다
 
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "issuer": ISSUER, "build": _build_sig()}
+    return {"status": "ok", "issuer": ISSUER, "build": BUILD}

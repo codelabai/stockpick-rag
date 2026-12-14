@@ -74,11 +74,12 @@ def rewrite_query(question: str, history: list[dict]) -> str:
     """'그 회사 리스크는?' 처럼 앞 대화를 가리키는 질문에 직전 종목명을 채운다."""
     if find_companies(question):
         return question
-    if not any(w in question for w in REFERENCE_WORDS):
+    ref = next((w for w in REFERENCE_WORDS if w in question), None)
+    if not ref:
         return question
     for turn in reversed(history):
         codes = find_companies(turn.get("rewritten") or turn.get("question", ""))
-        if codes:
-            return f"{name_of(codes[0])} {question}"
+        if codes:  # '그 회사'·'그럼' 같은 가리키는 말 자리에 종목명을 넣는다
+            return question.replace(ref, name_of(codes[0]), 1)
     return question
 

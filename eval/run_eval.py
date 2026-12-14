@@ -63,7 +63,6 @@ def retrieval_modes(index: KnowledgeIndex, q: str, role: str) -> dict[str, list[
     vec = sorted(allowed, key=lambda i: cosine(qv, index.chunks[i].vector), reverse=True)
     no_graph = search(index, q, role, k=4, use_graph=False)
     r = search(index, q, role, k=4)
-    by_id = {c.chunk_id: c for c in index.chunks}
     return {
         "BM25 단독": [index.chunks[i].doc_id for i in bm[:4]],
         "벡터 단독": [index.chunks[i].doc_id for i in vec[:4]],
@@ -72,7 +71,7 @@ def retrieval_modes(index: KnowledgeIndex, q: str, role: str) -> dict[str, list[
     }
 
 
-def run() -> dict:
+def run(write: bool = True) -> dict:
     t0 = time.perf_counter()
     index = KnowledgeIndex().build()
     svc = RagService(index, store=ConversationStore(redis_url=""))
@@ -133,14 +132,15 @@ def run() -> dict:
     retrieval = {m: {"top1": round(v["top1"] / v["n"], 3), "recall@4": round(v["recall4"] / v["n"], 3)}
                  for m, v in modes_hit.items()}
     report = {"summary": summary, "retrieval_comparison": retrieval, "rows": rows, "leak_probes": leaks}
-    (HERE / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    (HERE / "report.md").write_text(to_markdown(report), encoding="utf-8")
+    if write:  # 테스트는 write=False — 커밋된 리포트(화면 대시보드가 읽음)를 덮어쓰지 않는다
+        (HERE / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        (HERE / "report.md").write_text(to_markdown(report), encoding="utf-8")
     return report
 
 
 def to_markdown(rep: dict) -> str:
     s = rep["summary"]
-    out = [f"# stockpick-rag 품질 평가 리포트", "", f"- 생성: {s['generated_at']} / 모델: {s['model']} / 임베딩: {s['embedder']}",
+    out = ["# stockpick-rag 품질 평가 리포트", "", f"- 생성: {s['generated_at']} / 모델: {s['model']} / 임베딩: {s['embedder']}",
            f"- 골든셋 {s['golden_size']}문항 중 **{s['passed']}문항 통과**", "", "## 핵심 지표", "",
            "| 지표 | 값 | 목표 | 게이트 |", "|---|---|---|---|",
            f"| Faithfulness (근거 충실도) | {s['faithfulness']} | 0.85 이상 | {'통과' if s['quality_gate']['faithfulness']['pass'] else '미달'} |",

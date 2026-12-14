@@ -1,11 +1,9 @@
-import time
-
 import pytest
 from fastapi.testclient import TestClient
 from jwt import PyJWK
 import jwt as pyjwt
 
-from app.aserver import KID, PRIVATE_KEY, PUBLIC_KEY, USERS, issue_token
+from app.aserver import KID, PUBLIC_KEY, USERS, issue_token
 from app.auth import inject_test_keys
 from app.index import KnowledgeIndex
 from app.main import _hits, app

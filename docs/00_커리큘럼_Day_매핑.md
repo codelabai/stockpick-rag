@@ -22,7 +22,7 @@
 | Day010 | Rate limiting·구조화 로깅 | 사용자별 1분 30회 제한(429), 요청마다 JSON 로그와 `x-request-id` | `app/main.py` `rate_limit()`, `access_log()` |
 | Day015 | Redis 대화 상태 | 대화 기록 저장소 (REDIS_URL 있으면 Redis, 없으면 메모리) | `app/memory.py` `ConversationStore` |
 | Day019 | docker compose healthcheck | api·redis 헬스체크 후 ui 기동 | `docker-compose.yml` |
-| Day020 | Streamlit 채팅 UI | 리서치 데스크 화면 4개 탭 | `ui/app.py`, `ui/style.css` |
+| Day020 | Streamlit 채팅 UI | 랜딩·데스크 접속 + 리서치 챗·지식 베이스·검색 과정·품질·준법 감사 | `ui/app.py`, `ui/sp_*.py`, `ui/theme.css` |
 | Day022 | 인증 실패 6종 테스트 | 토큰 없음·형식 오류·서명 위조·만료·audience 불일치·issuer 불일치 (+ OAuth 플로우 거절 6종) | `tests/test_api.py` `tests/test_oauth.py` |
 
 ## 2. LLM·고급 RAG (Day023~043)

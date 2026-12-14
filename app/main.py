@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import logging
 import time
 import uuid
@@ -21,6 +20,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from .auth import ROLE_LABEL, TokenError, User, verify
+from .buildsig import code_hash
 from .config import ROOT, settings
 from .index import KnowledgeIndex
 from .rag import RagService
@@ -133,12 +133,7 @@ class AskIn(BaseModel):
 
 
 # ---------- 엔드포인트 ----------
-def _build_sig() -> str:
-    try:
-        from .buildsig import code_hash
-        return code_hash()
-    except Exception:
-        return ""
+BUILD = code_hash()  # 기동 시점의 코드 해시 — 요청 때마다 다시 계산하면 옛 프로세스도 새 해시를 보고해 좀비 판별이 무력해진다
 
 
 @app.get("/health")
@@ -147,7 +142,7 @@ def health():
     return {"status": "ok" if s else "starting", "chunks": len(s.index.chunks) if s else 0,
             "model": s.llm.name if s else None, "memory": s.store.backend if s else None,
             "embedder": s.index.embedder.name if s else None,
-            "build": _build_sig()}
+            "build": BUILD}
 
 
 @app.get(PRM_PATH)
