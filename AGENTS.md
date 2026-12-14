@@ -37,3 +37,5 @@ npm install && npm run build:css                                     # ui/*.py �
 - 화면 전체 캡처: stMain 이 내부 스크롤이라 full_page 가 뷰포트만 찍는다 → 뷰포트 높이를 크게 잡는다.
 - **config.toml `font = "이름:URL"` 뒤에 `, sans-serif` 를 붙이지 말 것** — Streamlit 이 콜론 뒤 전체를 URL 로 읽어 `…min.css,%20sans-serif` 를 요청하고 실패해, Pretendard 가 한 번도 로드되지 않았다(2026-12-14 발견, 화면 전체 한글이 시스템 글꼴이었다). 확인: `document.fonts` 에 'Pretendard Variable' 이 loaded 로 있는지.
 - 코드체(`--mono`, Tailwind `font-mono`)에는 한글 대체 글꼴로 Pretendard 를 둔다. JetBrains Mono 에 한글이 없어 Windows 고정폭 글꼴(굴림체 계열)로 떨어지면 작은 글자가 뭉개진다. 한글이 들어가는 라벨은 0.72rem 이상, 자간 0.05em 이하.
+- **LLM 오류를 화면에 그대로 쓰지 말 것** — httpx 예외 문자열에 요청 URL 이 들어가고, Gemini 키를 `params={"key": …}` 로 보내면 키가 화면에 노출된다(2026-12-15 라이브 사건). 키는 `x-goog-api-key` 헤더, 오류는 `llm.safe_error()`.
+- `gemini-2.5-flash` 는 2026-12 새 사용자에게 404. 기본값 `gemini-3.5-flash-lite`(`GEMINI_MODEL` 로 변경). 테스트는 `conftest.py` 가 키를 비워 모의 모드 고정 — 실제 키가 있으면 평가가 비결정적이 된다.

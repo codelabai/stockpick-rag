@@ -17,6 +17,8 @@ class Settings:
     jwt_minutes: int = 120
     gemini_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
     openai_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
+    openai_model: str = field(default_factory=lambda: os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
     redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
     rate_limit_per_min: int = 30
     chunk_max_chars: int = 220

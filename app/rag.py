@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .config import settings
 from .index import KnowledgeIndex
-from .llm import NOT_FOUND, MockLLM, build_prompt, estimate_usage, make_llm
+from .llm import NOT_FOUND, MockLLM, build_prompt, estimate_usage, make_llm, safe_error
 from .memory import ConversationStore, rewrite_query
 from .policy import CITE_RE, detect_solicitation, verify_citations
 from .retriever import search
@@ -28,6 +28,11 @@ def renumber(answer: str, hits: list) -> tuple[str, list]:
     mapping = {old: new for new, old in enumerate(used, 1)}
     answer = CITE_RE.sub(lambda m: f"[{mapping.get(int(m.group(1)), m.group(1))}]", answer)
     return answer, [hits[n - 1] for n in used]
+
+
+def _not_found(answer: str) -> bool:
+    """모델이 근거 없음을 글머리표('- 자료에서 확인되지 않습니다.')로 써도 근거 없음으로 본다."""
+    return answer.strip().lstrip("-•* ").startswith(NOT_FOUND)
 
 
 class RagService:
@@ -76,15 +81,16 @@ class RagService:
                 try:
                     answer = self.llm.answer(rewritten, sources)
                 except Exception as e:  # 외부 LLM 장애 시에도 서비스는 계속된다
-                    answer, result["issues"] = self.fallback.answer(rewritten, sources), [f"LLM 오류: {e}"]
-                issues = verify_citations(answer, sources)
+                    answer, result["issues"] = self.fallback.answer(rewritten, sources), [f"LLM 오류: {safe_error(e)}"]
+                    result["model"] = f"{self.fallback.name} (LLM 오류로 대체)"
+                issues = [] if _not_found(answer) else verify_citations(answer, sources)
                 if issues and self.llm is not self.fallback:
                     result["issues"] += issues
                     answer = self.fallback.answer(rewritten, sources)
                     result["model"] = f"{self.fallback.name} (검증 실패로 대체)"
                     issues = verify_citations(answer, sources)
                 result["issues"] += issues
-                if answer.strip().startswith(NOT_FOUND):
+                if _not_found(answer):
                     result.update(refused=True, refusal_type="no_evidence", answer=NO_EVIDENCE_MSG)
                     hits = []
                 else:
