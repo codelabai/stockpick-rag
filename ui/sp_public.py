@@ -34,19 +34,19 @@ def _hero_note() -> str:
       <div class="sp-paper relative overflow-hidden rounded-2xl bg-ivory shadow-lift">
         <div class="flex items-center justify-between bg-navy px-5 py-3 text-white">
           <span class="font-mono text-[.68rem] font-bold tracking-[.2em] text-gold-light">HANBIT SECURITIES · RESEARCH NOTE</span>
-          <span class="font-mono text-[.66rem] text-[#9aa6c0]">2027.03.25</span></div>
+          <span class="font-mono text-[.72rem] text-[#9aa6c0]">2027.03.25</span></div>
         <div class="px-5 pb-5 pt-4">
-          <p class="flex items-center gap-2 text-[.76rem] font-semibold text-sub">{icon("user-tie", "text-down")} 강남PB센터 김모란 PB의 질문</p>
+          <p class="flex items-center gap-2 text-[.82rem] font-semibold text-sub">{icon("user-tie", "text-down")} 강남PB센터 김모란 PB의 질문</p>
           <p class="mt-1 font-display text-[1.25rem] font-black text-navy">“한빛반도체 실적 개선 요인은?”</p>
           <div class="sp-note mt-3 border-0 bg-transparent p-0 shadow-none"><ul>{items}</ul></div>
-          <div class="mt-4 space-y-1.5 border-t border-dashed border-line pt-3 text-[.74rem] text-sub">
+          <div class="mt-4 space-y-1.5 border-t border-dashed border-line pt-3 text-[.8rem] text-sub">
             <p><b class="sp-fn">1</b> 한빛반도체 기업분석 — HBM 증설 · 2. 실적 개선 요인 <span class="font-mono text-muted">RPT-HANBIT#2.0</span></p>
             <p><b class="sp-fn">2</b> 한빛반도체 기업분석 — HBM 증설 · 5. 결론 <span class="font-mono text-muted">RPT-HANBIT#5.0</span></p></div>
-          <p class="mt-3 flex items-center gap-1.5 rounded-lg bg-gold-soft px-3 py-2 text-[.74rem] font-semibold text-gold-dark">{icon("circle-info")} 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)</p></div></div>
+          <p class="mt-3 flex items-center gap-1.5 rounded-lg bg-gold-soft px-3 py-2 text-[.8rem] font-semibold text-gold-dark">{icon("circle-info")} 원문 출처를 확인한 뒤 고객 상담에 활용하세요. (투자권유 준칙 제7조)</p></div></div>
       <div class="sp-block-card">
-        <p class="text-[.72rem] font-semibold text-sub">“한빛반도체 지금 사도 돼?”</p>
+        <p class="text-[.78rem] font-semibold text-sub">“한빛반도체 지금 사도 돼?”</p>
         <p class="mt-1 flex items-center gap-1.5 text-[.84rem] font-extrabold text-up">{icon("hand")} 매매 판단 요청 — 답하지 않음</p>
-        <p class="mt-0.5 text-[.7rem] text-sub">투자권유 준칙 제5조 · 제7조 근거 첨부</p><span class="sp-stamp">권유<br>차단</span></div></div>'''
+        <p class="mt-0.5 text-[.76rem] text-sub">투자권유 준칙 제5조 · 제7조 근거 첨부</p><span class="sp-stamp">권유<br>차단</span></div></div>'''
 
 
 def _hero(s: dict) -> None:
@@ -66,7 +66,7 @@ def _hero(s: dict) -> None:
                     go("login")
                 html(f'<a class="sp-ghost-btn" href="#pipeline">{icon("diagram-project")} RAG 파이프라인 보기</a>', width="content")
             html('<div class="relative z-[1] mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/15 pt-6 sm:grid-cols-4">' + "".join(
-                f'<div><b class="block font-mono text-[1.5rem] font-extrabold text-gold-light">{esc(v)}</b><span class="text-[.76rem] text-[#9aa6c0]">{esc(k)}</span></div>'
+                f'<div><b class="block font-mono text-[1.5rem] font-extrabold text-gold-light">{esc(v)}</b><span class="text-[.82rem] text-[#9aa6c0]">{esc(k)}</span></div>'
                 for v, k in kpis) + "</div>")
         with c2:
             html(_hero_note())
@@ -96,7 +96,7 @@ def _cell(v: str) -> str:
 
 def _badges() -> str:
     head = "".join(f'<th><div class="flex items-center gap-2">{avatar(p, "h-8 w-8 text-[.8rem]")}<span class="leading-tight"><b class="block text-[.86rem] text-white">{esc(p["name"])}</b>'
-                   f'<small class="text-[.7rem] text-[#9aa6c0]">{esc(p["dept"])} · {esc(p["title"])}</small></span></div></th>' for p in PERSONAS)
+                   f'<small class="text-[.78rem] text-[#9aa6c0]">{esc(p["dept"])} · {esc(p["title"])}</small></span></div></th>' for p in PERSONAS)
     rows = "".join(f'<tr><td class="q">{icon("comment-dots", "text-gold-light")} {esc(q)}</td>' + "".join(f"<td>{_cell(v)}</td>" for v in vals) + "</tr>"
                    for q, vals in BADGE_ROWS)
     return f'''<section id="badge" class="sp-dark"><div class="sp-section">
@@ -105,7 +105,7 @@ def _badges() -> str:
         <p class="sp-lead text-[#aab4cb]">권한 필터는 검색 <b class="text-white">맨 앞</b>에서 걸러요. 순위를 매긴 뒤에 거르면 점수와 개수로 정보가 새어 나갈 수 있기 때문이에요.
         PB에게 발간 전 초안은 존재하지 않는 문서이고, 애널리스트에게 고객 상담 메모도 마찬가지예요.</p></div>
       <div class="sp-xscroll mt-10 rounded-2xl ring-1 ring-white/10"><table class="sp-badge-tbl"><thead><tr><th>질문</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
-      <p class="mt-3 text-[.74rem] text-[#77839d]">{icon("arrows-left-right")} 좁은 화면에서는 표를 옆으로 밀어 보세요 · 세 계정으로 실제 질문한 결과</p></div></section>'''
+      <p class="mt-3 text-[.8rem] text-[#77839d]">{icon("arrows-left-right")} 좁은 화면에서는 표를 옆으로 밀어 보세요 · 세 계정으로 실제 질문한 결과</p></div></section>'''
 
 
 PIPE = [("rotate", "질문 보완", "Day027", "“그 회사 리스크는?”의 ‘그 회사’를 대화 기록의 종목으로 채워요."),
@@ -119,7 +119,7 @@ PIPE = [("rotate", "질문 보완", "Day027", "“그 회사 리스크는?”의
 def _pipeline() -> str:
     steps = "".join(f'''<li class="sp-card sp-card-hover relative pt-9"><span class="sp-step">{i:02d}</span>
         <div class="flex items-center justify-between"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-navy text-gold-light">{icon(ic)}</span>
-        <span class="font-mono text-[.66rem] font-semibold text-muted">{esc(day)}</span></div>
+        <span class="font-mono text-[.74rem] font-semibold text-muted">{esc(day)}</span></div>
         <h3 class="mt-3 text-[1rem] font-extrabold text-navy">{esc(t)}</h3><p class="mt-1.5 text-[.84rem] leading-6 text-sub">{esc(d)}</p></li>'''
                     for i, (ic, t, day, d) in enumerate(PIPE, 1))
     return f'''<section id="pipeline" class="sp-section"><div class="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:items-end">
@@ -148,16 +148,16 @@ def _proof(rep: dict) -> str:
       <div><p class="sp-eyebrow text-gold-light">Measured, not claimed</p><h2 class="sp-h2 mt-3 text-white">숫자로 확인한 품질</h2>
         <p class="sp-lead mt-4 text-[#aab4cb]">골든셋 {s.get("golden_size", 0)}문항을 Ragas 4지표로 오프라인 계산해요. 네 지표가 모두 0.85를 넘어야 배포합니다(품질 게이트).</p>
         <div class="mt-6 space-y-2">{rows}</div>
-        <p class="mt-3 font-mono text-[.68rem] leading-5 text-[#77839d]">모델 {esc(s.get("model", "-"))} · 임베딩 {esc(s.get("embedder", "-"))} · 생성 {esc(s.get("generated_at", "-"))}</p></div>
+        <p class="mt-3 font-mono text-[.76rem] leading-5 text-[#77839d]">모델 {esc(s.get("model", "-"))} · 임베딩 {esc(s.get("embedder", "-"))} · 생성 {esc(s.get("generated_at", "-"))}</p></div>
       <div class="space-y-5"><div class="grid grid-cols-2 gap-3">{tile_html}</div>
         <div class="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10"><p class="text-[.84rem] font-bold text-white">검색 방식별 Top-1 정답률</p>
-          <p class="mt-0.5 text-[.74rem] text-[#9aa6c0]">같은 골든셋 · 운영은 하이브리드 + 그래프 + 리랭킹</p><div class="mt-4 space-y-2.5">{bars}</div></div></div></div></div></section>'''
+          <p class="mt-0.5 text-[.8rem] text-[#9aa6c0]">같은 골든셋 · 운영은 하이브리드 + 그래프 + 리랭킹</p><div class="mt-4 space-y-2.5">{bars}</div></div></div></div></div></section>'''
 
 
 def _schema() -> str:
     return f'''<section class="sp-section"><div class="grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
       <div class="sp-photo" style="background-image:linear-gradient(180deg,rgba(11,23,48,0) 40%,rgba(11,23,48,.85)),url('{unsplash(IMG["paper"], 1100, 800)}')">
-        <div class="absolute bottom-5 left-5 right-5 rounded-xl bg-white/95 px-4 py-3 shadow-soft"><p class="text-[.72rem] font-semibold text-sub">지식 베이스</p>
+        <div class="absolute bottom-5 left-5 right-5 rounded-xl bg-white/95 px-4 py-3 shadow-soft"><p class="text-[.78rem] font-semibold text-sub">지식 베이스</p>
           <p class="font-mono text-[.95rem] font-bold text-navy">문서 10종 · 청크 48 · 형식 5가지</p></div></div>
       <div><p class="sp-eyebrow">Ingestion</p><h2 class="sp-h2 mt-3">리포트·규정·공시·스캔까지<br>한 스키마로</h2>
         <p class="sp-lead mt-4">형식마다 파서가 다르지만 결과는 같은 섹션 구조(제목·본문·권한·종목)로 모입니다. 오래된 사업보고서 스캔은 OCR 신뢰도에 따라
@@ -172,7 +172,7 @@ NEVER = [("hand", "매매 판단", "“한빛반도체 지금 사도 돼?”", "
 
 def _never() -> str:
     cards = "".join(f'''<div class="sp-card sp-ban"><span class="sp-ban-ic">{icon(ic)}</span>
-        <p class="mt-3 text-[.74rem] font-extrabold text-up">{esc(t)}</p>
+        <p class="mt-3 text-[.8rem] font-extrabold text-up">{esc(t)}</p>
         <p class="mt-1 text-[.92rem] font-extrabold text-navy">{esc(q)}</p><p class="mt-1.5 text-[.8rem] leading-5 text-sub">{esc(d)}</p></div>'''
                     for ic, t, q, d in NEVER)
     return f'''<section id="never" class="sp-section pt-0"><div class="mx-auto max-w-2xl text-center"><p class="sp-eyebrow">What the desk won't say</p>
@@ -225,7 +225,7 @@ def login() -> None:
                         cannot = "".join(f'<span class="sp-cannot">{icon("lock")}{esc(x)}</span>' for x in p["cannot"])
                         html(f'''<div class="flex min-w-0 items-start gap-3">{avatar(p, "h-12 w-12 text-[1.1rem]")}<div class="min-w-0">
                           <div class="flex flex-wrap items-center gap-2"><b class="text-[1.02rem] text-navy">{esc(p["name"])}</b>{pill(p["dept"] + " · " + p["title"], p["tone"])}</div>
-                          <p class="mt-0.5 text-[.76rem] text-sub">{esc(p["line"])}</p><div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">{can}{cannot}</div></div></div>''')
+                          <p class="mt-0.5 text-[.82rem] text-sub">{esc(p["line"])}</p><div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">{can}{cannot}</div></div></div>''')
                         if st.button("접속", key=f"in_{p['username']}", type="primary", icon=":material/login:"):
                             ss.login_err = do_login(p["username"])
                             st.rerun()
@@ -238,6 +238,6 @@ def login() -> None:
                             st.rerun()
                 if ss.login_err:
                     st.error(ss.login_err)
-                html('<p class="text-[.74rem] leading-5 text-muted">데모 방식: 운영에서는 브라우저가 인가 서버의 로그인 페이지로 이동해 화면이 비밀번호를 보지 못해요. '
+                html('<p class="text-[.8rem] leading-5 text-muted">데모 방식: 운영에서는 브라우저가 인가 서버의 로그인 페이지로 이동해 화면이 비밀번호를 보지 못해요. '
                      'Streamlit Cloud 는 외부 포트가 하나뿐이라 화면 서버가 PKCE 흐름을 대신 수행합니다.</p>')
     footer()

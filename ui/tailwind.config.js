@@ -23,7 +23,7 @@ module.exports = {
       fontFamily: {
         sans: ['"Pretendard Variable"', "Pretendard", "-apple-system", "system-ui", "sans-serif"],
         display: ['"Noto Serif KR"', '"Pretendard Variable"', "serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+        mono: ['"JetBrains Mono"', '"Pretendard Variable"', "Pretendard", "ui-monospace", "monospace"],
       },
       boxShadow: {
         soft: "0 2px 14px rgba(11,23,48,.06)",

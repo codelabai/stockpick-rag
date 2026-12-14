@@ -37,7 +37,7 @@ def topbar() -> None:
             p = persona(u["username"])
             html(f'''<div class="sp-hide-sm flex items-center gap-2.5">{avatar(p, "h-9 w-9 text-[.9rem]")}
               <span class="leading-tight"><b class="block text-sm text-navy">{esc(u["name"])}</b>
-              <span class="text-[.72rem] text-sub">{esc(u["dept"])} · {esc(u["role_label"])}</span></span></div>''', width="content")
+              <span class="text-[.78rem] text-sub">{esc(u["dept"])} · {esc(u["role_label"])}</span></span></div>''', width="content")
             if st.button("로그아웃", key="nav_out", type="tertiary", icon=":material/logout:"):
                 logout()
     html(ticker_html())
@@ -59,7 +59,7 @@ def page_head(page: str, h: dict) -> None:
         ("청크", h.get("chunks", 0))))
     html(f'''<div class="sp-pagehead flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0 max-w-3xl"><div class="flex items-center gap-2"><span class="sp-code">{esc(code)}</span>
-        <span class="font-mono text-[.7rem] font-bold uppercase tracking-[.2em] text-sub">{esc(label)}</span></div>
+        <span class="font-mono text-[.82rem] font-bold uppercase tracking-[.03em] text-sub">{esc(label)}</span></div>
         <h1 class="mt-2 font-display text-[1.6rem] font-black tracking-tight text-navy md:text-[1.95rem]">{esc(title)}</h1>
         <p class="mt-1.5 text-[.9rem] leading-6 text-sub">{esc(desc)}</p></div>
       <div class="flex flex-wrap gap-1.5">{stat}</div></div>''')
@@ -73,6 +73,6 @@ def footer() -> None:
       <div><h5>RAG</h5><span>하이브리드 검색 · RRF</span><span>GraphRAG 채널</span><span>리랭킹 · 근거 기준</span><span>인용 검증</span></div>
       <div><h5>보안</h5><span>OAuth 2.1 + PKCE</span><span>문단 단위 권한</span><span>개인정보 마스킹</span><span>step-up 감사</span></div>
       <div><h5>품질</h5><span>골든셋 30문항</span><span>Ragas 4지표</span><span>유출 점검</span><span>품질 게이트</span></div></div>
-      <div class="border-t border-white/10"><div class="mx-auto flex max-w-site flex-wrap justify-between gap-2 px-5 py-4 text-[.72rem] text-[#77839d] md:px-10">
+      <div class="border-t border-white/10"><div class="mx-auto flex max-w-site flex-wrap justify-between gap-2 px-5 py-4 text-[.78rem] text-[#77839d] md:px-10">
         <span>© 2027 STOCKPICK Research Desk · LG CNS AI캠퍼스 RAG 프로젝트 · 투자 권유가 아닙니다</span>
         <span>사진 Unsplash · 아이콘 Font Awesome · 글꼴 Pretendard(눈누) · Noto Serif KR · JetBrains Mono(Google Fonts)</span></div></div></footer>''')

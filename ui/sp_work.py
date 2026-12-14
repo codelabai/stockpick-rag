@@ -84,8 +84,8 @@ def chat_page() -> None:
             can = "".join(f'<li class="sp-can">{icon("circle-check")}{esc(x)}</li>' for x in p["can"])
             cannot = "".join(f'<li class="sp-cannot">{icon("lock")}{esc(x)}</li>' for x in p["cannot"])
             html(f'''<div class="sp-idcard"><div class="flex items-center gap-3">{avatar(p, "h-12 w-12 text-[1.1rem]")}<div class="min-w-0">
-              <b class="block text-[1.02rem] text-white">{esc(u["name"])}</b><span class="text-[.74rem] text-[#aab4cb]">{esc(u["dept"])} · {esc(u["role_label"])}</span></div></div>
-              <p class="mt-3 font-mono text-[.64rem] font-bold tracking-[.18em] text-gold-light">열람 범위 · SCOPE {esc(u.get("scope", ""))}</p>
+              <b class="block text-[1.02rem] text-white">{esc(u["name"])}</b><span class="text-[.8rem] text-[#aab4cb]">{esc(u["dept"])} · {esc(u["role_label"])}</span></div></div>
+              <p class="mt-3 font-mono text-[.76rem] font-bold tracking-[.04em] text-gold-light">열람 범위 · SCOPE {esc(u.get("scope", ""))}</p>
               <ul class="mt-2 space-y-1">{can}{cannot}</ul></div>''')
             html(f'<p class="sp-side-h">{icon("lightbulb")} 추천 질문</p>')
             with st.container(key="quick"):
@@ -133,8 +133,8 @@ def kb_page() -> None:
         roles = " · ".join({"pb": "PB", "analyst": "애널리스트"}.get(r, r) for r in d["roles"])
         cards.append(f'''<article class="sp-doc sp-card-hover" data-cat="{esc(d["category"])}"><div class="flex items-center justify-between gap-2">{cat_badge(d["category"])}{fmt_chip(d["path"])}</div>
           <h3 class="mt-3 text-[1rem] font-extrabold leading-snug text-navy">{esc(d["title"])}</h3>
-          <p class="mt-1 font-mono text-[.68rem] text-muted">{esc(d["doc_id"])} · {esc(d["date"])} · 청크 {d["visible_chunks"]}/{d["chunks"]}</p>
-          {f'<p class="mt-1.5 text-[.74rem] font-semibold text-up">{icon("eye-slash")} 내 권한으로 가려진 문단 {h}개</p>' if h else ""}
+          <p class="mt-1 font-mono text-[.76rem] text-muted">{esc(d["doc_id"])} · {esc(d["date"])} · 청크 {d["visible_chunks"]}/{d["chunks"]}</p>
+          {f'<p class="mt-1.5 text-[.8rem] font-semibold text-up">{icon("eye-slash")} 내 권한으로 가려진 문단 {h}개</p>' if h else ""}
           <p class="sp-pv">{esc(d["preview"])}</p>
           <div class="mt-auto flex flex-wrap items-center gap-1.5 pt-3">{badges}<span class="sp-roles">{icon("users")} 열람 역할 {esc(roles)} · 준법감시</span></div></article>''')
     html(f'<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{"".join(cards)}</div>')
@@ -166,7 +166,7 @@ def trace_page(h: dict) -> None:
     rows = "".join(f'''<tr class="{"use" if c in used else "top" if c in top else ""}"><td class="mono">{i}</td><td>{_rank(before.get(c["chunk_id"]))}</td>
         <td>{_rank(c.get("bm25_rank"))}</td><td>{_rank(c.get("vector_rank"))}</td><td>{_rank(c.get("graph_rank"))}</td>
         <td><div class="sp-bar {"ok" if c["rerank"] >= MIN_EVIDENCE else ""}"><i><b style="width:{min(c["rerank"], 1) * 100:.0f}%"></b></i><em>{c["rerank"]:.2f}</em></div></td>
-        <td><b class="text-navy">{esc(c["title"])}</b><span class="block text-[.72rem] text-sub">{esc(c["heading"])} · <span class="font-mono">{esc(c["chunk_id"])}</span></span></td></tr>'''
+        <td><b class="text-navy">{esc(c["title"])}</b><span class="block text-[.78rem] text-sub">{esc(c["heading"])} · <span class="font-mono">{esc(c["chunk_id"])}</span></span></td></tr>'''
                    for i, c in enumerate(cands, 1))
     html(f'''<div class="sp-card mt-5 p-0"><div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-4"><h3 class="text-[1rem] font-extrabold text-navy">후보 순위표</h3>
       <div class="flex flex-wrap gap-1.5">{pill("근거로 사용", "ok", "check")}{pill("리랭크 상위 4 · 기준 미달", "gold")}</div></div>
