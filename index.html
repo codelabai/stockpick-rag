@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>stockpick-rag · 근거로 말하고 권한을 지키는 증권사 리서치 챗봇</title>
-<meta name="description" content="한빛증권 사내 리서치 지식 챗봇. 권한 기반 검색·출처 인용·투자권유 차단을 갖춘 RAG 시스템. pytest 50개 통과, 골든셋 30/30, OAuth 2.1+PKCE, 정보 유출 0건. 0조 팀 프로젝트 포트폴리오.">
+<meta name="description" content="한빛증권 사내 리서치 지식 챗봇. 권한 기반 검색·출처 인용·투자권유 차단을 갖춘 RAG 시스템. pytest 50개 통과, 골든셋 30/30, Ragas 4지표 품질 게이트 통과, OAuth 2.1+PKCE, 정보 유출 0건. 0조 팀 프로젝트 포트폴리오.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://codelabai.github.io/stockpick-rag/">
 <meta property="og:title" content="stockpick-rag · 근거로 말하고 권한을 지키는 증권사 리서치 챗봇">
 <meta property="og:description" content="같은 질문에 권한 따라 다른 답변. 근거 없으면 답하지 않는 금융권 RAG 챗봇. 라이브 데모 공개 중.">
-<meta property="og:image" content="docs/images/02_chat.png">
+<meta property="og:image" content="https://codelabai.github.io/stockpick-rag/docs/images/02_chat.png">
 <meta name="theme-color" content="#070d1a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070d1a'/%3E%3Cpath d='M14 44l10-12 8 7 18-20' stroke='%23f5b942' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="ui/assets/favicon.png">
+<link rel="icon" type="image/svg+xml" href="ui/assets/mark.svg">
+<link rel="apple-touch-icon" href="ui/assets/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -45,7 +48,10 @@ img{display:block;max-width:100%;height:auto}
 .top{position:fixed;inset:0 0 auto 0;z-index:60;background:rgba(7,13,26,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .top .in{display:flex;align-items:center;justify-content:space-between;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.03em}
-.logo .mk{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--gold),#b9821f);display:grid;place-items:center;color:#1a1305;font-size:17px;font-weight:900}
+.logo img{width:36px;height:36px;flex:none;border-radius:9px;box-shadow:0 0 0 1px var(--line2)}
+.logo .wm{display:flex;flex-direction:column;line-height:1}
+.logo .wm b{font-weight:900}
+.logo .wm small{margin-top:4px;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.2em;color:var(--goldl)}
 .logo em{font-style:normal;color:var(--gold)}
 .nav{display:flex;gap:24px;font-size:14px;font-weight:600;color:var(--sub)}
 .nav a{transition:color .2s}.nav a:hover{color:var(--gold)}
@@ -172,6 +178,7 @@ table.dt td:first-child{color:var(--ink);font-weight:700}
 table.dt tr:last-child td{border-bottom:0}
 .pass{color:var(--mint);font-weight:800}
 .goldt{color:var(--gold);font-weight:800}
+code{font-family:var(--mono);font-size:.9em;color:var(--goldl);background:var(--bg3);padding:1px 6px;border-radius:5px}
 .card h3.ct{font-size:17px;font-weight:900;margin-bottom:14px;letter-spacing:-.01em}
 .card h3.ct small{color:var(--sub2);font-weight:600;font-size:12.5px;margin-left:8px}
 
@@ -214,7 +221,7 @@ footer .links a:hover{color:var(--gold)}
 
 <header class="top">
   <div class="wrap in">
-    <a class="logo" href="#hero"><span class="mk">S</span>STOCK<em>PICK</em>&nbsp;<span style="font-size:12px;color:var(--sub2);font-weight:700">RAG</span></a>
+    <a class="logo" href="#hero" aria-label="STOCKPICK Research Desk"><img src="ui/assets/mark.svg" width="36" height="36" alt=""><span class="wm"><b>STOCK<em>PICK</em></b><small>RESEARCH DESK · RAG</small></span></a>
     <nav class="nav">
       <a href="#problem">문제</a><a href="#demo">시연</a><a href="#arch">구조</a><a href="#quality">품질</a><a href="#gallery">화면</a><a href="#team">팀</a><a href="#honest">한계</a>
     </nav>
@@ -340,7 +347,7 @@ footer .links a:hover{color:var(--gold)}
    ├─ <i>rag.py</i>       정책 판단 → 검색 → 답변
    ├─ <i>policy.py</i>    투자권유 감지 · 인용 검증
    ├─ <i>retriever.py</i> 권한 필터 → BM25+벡터+그래프 → RRF → 리랭킹
-   └─ <i>memory.py</i>    대화 기록 (Redis / 메모리)
+   └─ <i>memory.py</i>    대화 기록 (Redis, 연결 실패 시 메모리 폴백)
    │
    ▼
 <b>[지식 베이스]</b> 메모리 색인 48청크 + 엔티티 그래프
@@ -351,6 +358,8 @@ footer .links a:hover{color:var(--gold)}
         <div class="it"><b>SSE</b><p><strong>검증 후 스트리밍</strong> — 토큰을 바로 흘리지 않고 검증을 마친 답변을 조각내어 전송. 속도보다 정확성을 택한 결정</p></div>
         <div class="it"><b>MOCK</b><p><strong>API 키 없이 전체 동작</strong> — 모의 추출형 LLM이 기본. 키가 있으면 Gemini/GPT로 교체, 인용 검증 실패 시 모의 답변으로 대체</p></div>
         <div class="it"><b>ACL</b><p><strong>문단 단위 권한</strong> — 문서가 아니라 문단에 공개 범위가 붙고, 마스킹은 색인 전 원문에 적용</p></div>
+        <div class="it"><b>AUDIT</b><p><strong>준법 감사 화면은 step-up으로만 열림</strong> — 로그인 토큰(research:read)으로 <code>/audit/conversations</code>를 부르면 403 insufficient_scope. audit:read를 다시 인가받아야 전 직원 AI 사용 기록이 열림</p></div>
+        <div class="it"><b>CLOUD</b><p><strong>클라우드에서도 서버 3개가 실제로 동작</strong> — Streamlit이 인가 서버·API를 자식 프로세스로 띄우고, 코드 해시가 같은 서버만 채택. Secrets는 환경변수로 넘기고, Redis가 죽어 있으면 메모리로 폴백</p></div>
       </div>
     </div>
   </div>
@@ -375,11 +384,12 @@ footer .links a:hover{color:var(--gold)}
         <h3 class="ct">테스트 피라미드 <small>pytest 50개 전부 통과</small></h3>
         <table class="dt">
           <tr><th>층</th><th>개수</th><th>무엇을 검증하나</th></tr>
-          <tr><td>검색·청킹·그래프</td><td>19</td><td>권한 사전 필터, 한국어 토큰화, OCR 폴백, 엔티티·관계 추출, RRF·리랭킹</td></tr>
-          <tr><td>답변 정책</td><td>6</td><td>투자권유 거절, 근거 없음, 인용 검증 실패 시 대체</td></tr>
-          <tr><td>OAuth·보안</td><td>14</td><td>PKCE 플로우·코드 1회용·aud 바인딩, 만료·위조 토큰, step-up·PRM 발견 체인, Rate limit</td></tr>
-          <tr><td>API·스트리밍</td><td>5</td><td>SSE 이벤트 순서, 대화 기록, 멀티턴 보완</td></tr>
-          <tr><td>마스킹</td><td>1</td><td>색인에 개인정보 원문이 없는지 전수 검사</td></tr>
+          <tr><td>인입·마스킹</td><td>10</td><td>MD·HTML·XLSX·HWPX 파서, OCR 폴백 체인, 구문서 정규화, 청킹, 개인정보 마스킹 3종(한글 조사 결합 회귀 포함)</td></tr>
+          <tr><td>검색·그래프</td><td>10</td><td>권한 사전 필터, 종목코드 검색, 리랭킹, 감사자 권한, 엔티티·관계 추출, 그래프 채널 권한</td></tr>
+          <tr><td>답변 정책</td><td>12</td><td>투자권유 감지 7종, 인용 검증·재번호, 거절 인용, 멀티턴 보완, 역할별 답변 차이</td></tr>
+          <tr><td>OAuth 2.1</td><td>9</td><td>PKCE 플로우, 코드 1회용, verifier·redirect_uri 불일치, scope 상한, invalid_target, aud 바인딩, JWKS</td></tr>
+          <tr><td>API·보안</td><td>8</td><td>인증 실패 6종, 입력 검증, SSE 순서, Rate limit, 대화 기록, step-up·PRM 발견 체인</td></tr>
+          <tr><td>품질</td><td>1</td><td>골든셋 30 + 유출 점검 6 + 색인 개인정보 원문 전수 검사</td></tr>
         </table>
       </div>
       <div class="card reveal">
@@ -387,11 +397,33 @@ footer .links a:hover{color:var(--gold)}
         <table class="dt">
           <tr><th>위협</th><th>대응</th><th>상태</th></tr>
           <tr><td>민감 정보 유출</td><td>사전 권한 필터 + 존재 비노출 원칙</td><td class="pass">검증됨</td></tr>
-          <tr><td>개인정보 노출</td><td>색인 전 마스킹, 복호화 경로 없음</td><td class="pass">검증됨</td></tr>
+          <tr><td>개인정보 노출</td><td>색인 전 마스킹(조사가 붙은 숫자도 처리), 복호화 경로 없음</td><td class="pass">검증됨</td></tr>
           <tr><td>과도한 대행</td><td>매매 권유 거절 정책 + 조문 인용</td><td class="pass">검증됨</td></tr>
           <tr><td>인증 우회</td><td>표준 클레임 검증, 실패 6종 테스트</td><td class="pass">검증됨</td></tr>
           <tr><td>프롬프트 인젝션</td><td>사내 문서만 사용해 위험 낮음 — 외부 데이터 도입 시 최종 프로젝트에서 방어</td><td class="goldt">범위 외</td></tr>
         </table>
+      </div>
+      <div class="card reveal">
+        <h3 class="ct">Ragas 품질 게이트 <small>Day043 · 기준 0.85 이상</small></h3>
+        <table class="dt">
+          <tr><th>지표</th><th>결과</th><th>게이트</th></tr>
+          <tr><td>Faithfulness (근거 충실도)</td><td>0.880</td><td class="pass">통과</td></tr>
+          <tr><td>Answer relevancy (답변 관련성)</td><td>0.942</td><td class="pass">통과</td></tr>
+          <tr><td>Context precision (근거 정밀도)</td><td>1.0</td><td class="pass">통과</td></tr>
+          <tr><td>Context recall (근거 재현율)</td><td>0.947</td><td class="pass">통과</td></tr>
+        </table>
+        <p style="margin-top:14px;font-size:12.5px;color:var(--sub2)">Ragas 정의를 오프라인으로 근사한 <b style="color:var(--sub)">eval/ragas_lite.py</b>로 계산. Faithfulness 0.88은 “추정” 문장의 숫자 단위가 근거와 달라 일부가 미지지로 집계된 결과입니다.</p>
+      </div>
+      <div class="card reveal">
+        <h3 class="ct">검색 방식 비교 <small>Day042 · 골든셋 기준</small></h3>
+        <table class="dt">
+          <tr><th>방식</th><th>Top-1</th><th>Recall@4</th></tr>
+          <tr><td>BM25 단독</td><td>0.96</td><td>1.0</td></tr>
+          <tr><td>벡터 단독</td><td>0.88</td><td>1.0</td></tr>
+          <tr><td>하이브리드(BM25+벡터)</td><td>0.96</td><td>1.0</td></tr>
+          <tr><td>하이브리드+그래프+리랭킹</td><td class="goldt">0.96</td><td>1.0</td></tr>
+        </table>
+        <p style="margin-top:14px;font-size:12.5px;color:var(--sub2)">솔직한 해석 — 문서가 10종이라 모든 방식이 상한에 가깝습니다. 벡터 단독은 “PB센터”라는 글자에 끌려 고객 메모를 1위로 올렸고, 하이브리드가 이를 바로잡았습니다.</p>
       </div>
     </div>
   </div>
@@ -415,6 +447,8 @@ footer .links a:hover{color:var(--gold)}
         <tr><td>스트리밍하면 검증 전 문장이 화면에 먼저 노출</td><td>완성·검증 후 SSE로 조각 전송. 체감 속도를 일부 포기하고 정확성 선택 — 금융 서비스의 우선순위</td><td>홍기흥</td></tr>
         <tr><td>형태소 분석기 없이 “한빛반도체의”와 “한빛반도체”가 다른 단어 취급</td><td>어절 조사 제거 + 한글 2-gram 혼합 색인을 직접 구현. 외부 라이브러리 없이 Windows에서도 동작</td><td>박미금</td></tr>
         <tr><td>“오늘 점심 메뉴 추천”에 직전 대화의 종목명이 붙는 멀티턴 오작동</td><td>QA에서 발견 — “짧은 질문”도 보완 대상이던 것이 원인. “그 회사·이 종목·거기” 등 지시어가 있을 때만 보완하도록 조건 축소</td><td>최강남</td></tr>
+        <tr><td>“800101-1234567은”처럼 숫자 뒤에 조사가 붙으면 개인정보 마스킹이 통째로 빠짐</td><td>파이썬 정규식에서 한글은 단어 문자라 <code>\b</code> 경계가 성립하지 않는 것이 원인. 자매 프로젝트(carpick-rag)에서 발견된 결함을 역으로 점검해 경계를 <b style="color:var(--gold)">“앞뒤에 숫자 없음”</b>으로 바꾸고, 유출 검사기도 같은 방식으로 넓힘. 조사 결합 회귀 테스트로 고정</td><td>이오리</td></tr>
+        <tr><td>클라우드 재배포 후 로그인이 실패 — 구 버전 API가 새 화면의 RS256 토큰을 거절</td><td>Streamlit이 재시작돼도 자식 uvicorn이 좀비로 살아남아 구 버전 서버가 채택된 것이 원인. <code>/health</code>가 <b style="color:var(--gold)">코드 해시</b>를 보고하고, 해시가 같을 때만 채택 — 다르면 포트를 정리하고 새로 기동. 처음엔 해시를 요청마다 계산해 옛 프로세스도 새 해시를 보고했고, <b style="color:var(--gold)">기동 시점 해시로 고정</b>해 2차로 해결</td><td>홍기흥</td></tr>
       </table>
     </div>
   </div>
@@ -429,12 +463,12 @@ footer .links a:hover{color:var(--gold)}
       <p>전부 실행 중인 서비스에서 캡처한 화면입니다. 클릭하면 크게 볼 수 있습니다.</p>
     </div>
     <div class="gal-grid reveal">
-      <figure class="gitem"><img src="docs/images/01_login.png" alt="로그인 — 직원 권한 카드" loading="lazy"><figcaption>로그인 — 직원별 열람 범위를 카드에 명시</figcaption></figure>
-      <figure class="gitem"><img src="docs/images/02_chat.png" alt="리서치 챗 — 출처 인용 답변" loading="lazy"><figcaption>리서치 챗 — 문장마다 출처 번호와 근거 카드</figcaption></figure>
-      <figure class="gitem"><img src="docs/images/03_trace.png" alt="검색 과정 — 권한 필터부터 리랭킹까지" loading="lazy"><figcaption>검색 과정 — 권한 필터 → 하이브리드 → 리랭킹을 투명하게</figcaption></figure>
-      <figure class="gitem"><img src="docs/images/04_kb.png" alt="지식 베이스 — 제한 문단과 마스킹" loading="lazy"><figcaption>지식 베이스 — 문단 단위 권한·마스킹 배지</figcaption></figure>
-      <figure class="gitem"><img src="docs/images/05_quality.png" alt="품질 대시보드" loading="lazy"><figcaption>품질 대시보드 — 평가 지표와 유출 점검</figcaption></figure>
-      <figure class="gitem"><img src="docs/images/06_analyst.png" alt="애널리스트 화면" loading="lazy"><figcaption>애널리스트 — 같은 화면, 넓어진 권한</figcaption></figure>
+      <figure class="gitem"><img src="docs/images/01_login.png" alt="데스크 접속 — 직원 선택과 OAuth 2.1 PKCE 단계" loading="lazy"><figcaption>데스크 접속 — 직원별 열람 범위와 PKCE 4단계</figcaption></figure>
+      <figure class="gitem"><img src="docs/images/02_chat.png" alt="리서치 챗 — 리포트 지면 답변과 각주 출처" loading="lazy"><figcaption>리서치 챗 — 리포트 지면 답변, 각주 출처와 관련도</figcaption></figure>
+      <figure class="gitem"><img src="docs/images/03_trace.png" alt="검색 과정 — 깔때기와 후보 순위표" loading="lazy"><figcaption>검색 과정 — 48 → 44 → 10 → 4 깔때기와 순위표</figcaption></figure>
+      <figure class="gitem"><img src="docs/images/04_kb.png" alt="지식 베이스 — 열람 가능 문서와 가려진 문단" loading="lazy"><figcaption>지식 베이스 — 권한 안 문서만, 가려진 문단·마스킹 수</figcaption></figure>
+      <figure class="gitem"><img src="docs/images/05_quality.png" alt="품질 대시보드 — Ragas 게이트와 유출 점검" loading="lazy"><figcaption>품질 대시보드 — Ragas 게이트 통과·유출 점검 차단</figcaption></figure>
+      <figure class="gitem"><img src="docs/images/06_analyst.png" alt="애널리스트 — 발간 전 초안 근거 답변" loading="lazy"><figcaption>애널리스트 — 발간 전 초안까지 근거로 답변</figcaption></figure>
     </div>
   </div>
 </section>
@@ -452,7 +486,7 @@ footer .links a:hover{color:var(--gold)}
       <div class="tm"><div class="av" style="background:#2ed3a0">이</div><h4>이오리</h4><div class="rl">데이터 엔지니어</div><p>가상 문서 10종, HWPX·OCR 파서·마스킹·청킹·색인</p></div>
       <div class="tm"><div class="av" style="background:#f5b942">박</div><h4>박미금</h4><div class="rl">검색 엔지니어</div><p>한국어 토큰화, BM25·벡터·RRF·리랭킹, 권한 사전 필터</p></div>
       <div class="tm"><div class="av" style="background:#ff8a8e">홍</div><h4>홍기흥</h4><div class="rl">백엔드 엔지니어</div><p>OAuth 2.1 인가·리소스 서버, SSE·Rate limit, Docker·배포</p></div>
-      <div class="tm"><div class="av" style="background:#b48cff">최</div><h4>최강남</h4><div class="rl">프론트엔드 · QA</div><p>Streamlit 화면·CSS, 골든셋 30문항·Ragas 품질 게이트·pytest</p></div>
+      <div class="tm"><div class="av" style="background:#b48cff">최</div><h4>최강남</h4><div class="rl">프론트엔드 · QA</div><p>리서치 데스크 화면(Tailwind)·준법 감사, 골든셋 30문항·Ragas 품질 게이트·pytest</p></div>
     </div>
     <p class="reveal" style="margin-top:34px;color:var(--sub2);font-size:13.5px">커리큘럼 Day002~043 범위 — 문서 파싱·청킹·임베딩·하이브리드 검색·리랭킹·권한 필터·인용 답변·Ragas 방식 평가. 기술마다 수업 Day 번호와 파일 위치를 대응시킨 표는 저장소의 <b style="color:var(--sub)">docs/00_커리큘럼_Day_매핑.md</b>에 있습니다.</p>
   </div>
@@ -483,7 +517,7 @@ footer .links a:hover{color:var(--gold)}
   <div class="wrap">
     <div class="foot-grid">
       <div style="max-width:420px">
-        <h5>STOCKPICK <span style="color:var(--gold)">Research Desk</span></h5>
+        <h5 style="display:flex;align-items:center;gap:10px"><img src="ui/assets/mark.svg" width="28" height="28" alt="" style="border-radius:8px">STOCKPICK <span style="color:var(--gold)">Research Desk</span></h5>
         <p>권한 기반 검색 · 출처 인용 · 투자권유 차단을 갖춘 증권사 사내 리서치 지식 챗봇. LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 RAG 프로젝트 예시 — 0조.</p>
       </div>
       <div class="links">
@@ -496,7 +530,7 @@ footer .links a:hover{color:var(--gold)}
         <h5>데모 계정 (비밀번호 demo1234)</h5>
         <span>kim.pb — 김모란 · PB</span>
         <span>lee.analyst — 이오리 · 애널리스트</span>
-        <span>park.comp — 박미금 · 준법감시</span>
+        <span>park.comp — 박미금 · 준법감시 (감사 step-up)</span>
       </div>
     </div>
     <p class="disclaim">※ 이 프로젝트에 등장하는 한빛증권·한빛반도체·솔빛바이오 등 모든 회사와 인물, 문서, 수치는 교육용으로 만들어진 <b>가상 데이터</b>이며 실존하지 않습니다. 시세 전광판은 연출용입니다. 실제 투자 판단이나 법률·규정 판단에 사용할 수 없습니다.</p>
