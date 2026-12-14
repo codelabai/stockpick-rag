@@ -393,7 +393,7 @@ py -3.11 -m venv .venv
 
 시연 계정 (비밀번호 `demo1234`): `kim.pb` 김모란(PB) · `lee.analyst` 이오리(애널리스트) · `park.comp` 박미금(준법감시)
 
-실제 LLM: `.env.example` → `.env` 복사 후 `GEMINI_API_KEY` 또는 `OPENAI_API_KEY` 입력
+실제 LLM: `.env.example` → `.env` 복사 후 `OPENAI_API_KEY`(우선) 또는 `GEMINI_API_KEY` 입력
 
 ---
 

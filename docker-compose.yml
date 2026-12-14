@@ -15,7 +15,9 @@ services:
 
   api:
     build: .
-    env_file: [.env.example]
+    env_file:
+      - path: .env
+        required: false
     environment:
       REDIS_URL: redis://redis:6379/0
       AS_URL: http://auth:8001
