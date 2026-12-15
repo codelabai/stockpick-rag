@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.166-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![OAuth2.1](https://img.shields.io/badge/Auth-OAuth%202.1%2BPKCE-000000?style=flat-square&logo=auth0&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-50%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-62%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 ![Golden](https://img.shields.io/badge/골든셋-25%2F25-F5B942?style=flat-square)
 ![Leak](https://img.shields.io/badge/정보%20유출-0건-2ED3A0?style=flat-square)
 
@@ -67,7 +67,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 
 | 골든셋 통과 | Faithfulness | 거부 정확도 | 정보 유출 | 응답 시간 p95 | 테스트 |
 |---|---|---|---|---|---|
-| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **50 passed** |
+| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **62 passed** |
 
 ---
 
@@ -286,7 +286,7 @@ sequenceDiagram
 | 품질 | 골든셋 30 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
 
 ```bash
-.venv\Scripts\python -m pytest -q        # 50 passed in ~3s
+.venv\Scripts\python -m pytest -q        # 62 passed in ~3s
 .venv\Scripts\python -m eval.run_eval    # eval/report.md · report.json
 ```
 

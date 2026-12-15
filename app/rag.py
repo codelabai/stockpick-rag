@@ -63,7 +63,7 @@ class RagService:
         rewritten = rewrite_query(question.strip(), history)
         result = {"question": question, "rewritten": rewritten if rewritten != question.strip() else None,
                   "refused": False, "refusal_type": None, "model": self.llm.name, "citations": [],
-                  "issues": [], "notice": None, "trace": None}
+                  "issues": [], "notice": None, "replaced": None, "trace": None}
 
         matched = detect_solicitation(rewritten)
         if matched:
@@ -93,13 +93,15 @@ class RagService:
                     quota = isinstance(e, QuotaExceeded) or "HTTP 429" in safe_error(e)
                     result["model"] = f"{self.fallback.name} ({'AI 사용 한도 초과로' if quota else 'LLM 오류로'} 대체)"
                     result["notice"] = f"{safe_error(e)} — 이번 답변은 사내 자료 원문 발췌로 작성했어요."
-                issues = [] if _not_found(answer) else verify_citations(answer, sources)
-                if issues and self.llm is not self.fallback:
-                    result["issues"] += issues
-                    answer = self.fallback.answer(rewritten, sources)
-                    result["model"] = f"{self.fallback.name} (검증 실패로 대체)"
-                    issues = verify_citations(answer, sources)
-                result["issues"] += issues
+                else:
+                    # 인용 검증을 통과하지 못한 LLM 초안은 버리고 원문 발췌로 바꾼다. 걸러낸 초안의 메모는 replaced 에,
+                    # issues 에는 화면에 나가는 최종 답변의 문제만 담는다 — 섞으면 맞는 답 아래 빨간 오류가 붙어 틀린 답처럼 보인다.
+                    draft_issues = [] if _not_found(answer) else verify_citations(answer, sources)
+                    if draft_issues and self.llm is not self.fallback:
+                        result["replaced"] = {"draft_model": result["model"], "notes": draft_issues}
+                        answer = self.fallback.answer(rewritten, sources)
+                        result["model"] = f"{self.fallback.name} (검증 실패로 대체)"
+                result["issues"] = [] if _not_found(answer) else verify_citations(answer, sources)
                 if _not_found(answer):
                     result.update(refused=True, refusal_type="no_evidence", answer=NO_EVIDENCE_MSG)
                     hits = []

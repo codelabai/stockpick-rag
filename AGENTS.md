@@ -8,7 +8,7 @@
 ```
 py -3.11 -m venv .venv && set PYTHONUTF8=1 && .venv\Scripts\pip install -r requirements.txt   # requirements.txt 한글 주석 → UTF-8 모드 필수
 .venv\Scripts\python -m streamlit run ui/app.py --server.port 8501   # boot_api() 가 인가 서버(:8001)·API(:8000)를 자식으로 띄움
-PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 50 passed (~3초)
+PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 62 passed (~3초)
 .venv/Scripts/python -m pyflakes app ui eval tests streamlit_app.py
 PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval                  # eval/report.json·md 덮어씀 (커밋본은 gemini-2.5-flash 결과)
 npm install && npm run build:css                                     # ui/*.py 의 Tailwind 클래스를 바꿨으면 반드시 — ui/tailwind.css 커밋
@@ -40,3 +40,5 @@ npm install && npm run build:css                                     # ui/*.py �
 - **LLM 오류를 화면에 그대로 쓰지 말 것** — httpx 예외 문자열에 요청 URL 이 들어가고, Gemini 키를 `params={"key": …}` 로 보내면 키가 화면에 노출된다(2026-12-15 라이브 사건). 키는 `x-goog-api-key` 헤더, 오류는 `llm.safe_error()`.
 - `gemini-2.5-flash` 는 2026-12 새 사용자에게 404. 기본값 `gemini-3.5-flash-lite`(`GEMINI_MODEL` 로 변경). 테스트는 `conftest.py` 가 키를 비워 모의 모드 고정 — 실제 키가 있으면 평가가 비결정적이 된다.
 - Gemini 429(한도 초과)는 코드 오류가 아니라 키의 무료 등급 한도 — 대체 모델 순회(`GEMINI_FALLBACK_MODELS`) + 막힌 모델 쉬게 하기(`_COOLDOWN`, retryDelay). LLM 장애 사유는 `issues`(빨강, 인용 검증용)가 아니라 `notice`(호박색 'AI 연결 안내')로.
+- `issues` 는 **화면에 나간 최종 답변**의 인용 문제만. 인용 검증에 걸려 버린 LLM 초안의 메모는 `replaced`(draft_model·notes)에 담는다 —
+  섞으면 맞는 답 아래 빨간 오류가 붙어 틀린 답처럼 보인다(2026-12-15 라이브: Gemini 가 출처에 없는 '1조 5,800억'을 섞은 초안을 걸러냈는데 그 메모가 빨갛게 표시됨).

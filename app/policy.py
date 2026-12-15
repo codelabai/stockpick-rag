@@ -36,18 +36,21 @@ def verify_citations(answer: str, sources: list[str], min_support: float = 0.6) 
     - 인용을 단 문장이 그 출처 내용으로 뒷받침되는가
     - 사실 문장(글머리표)에 인용이 하나 이상 달려 있는가
     """
+    def clip(line: str, n: int = 40) -> str:
+        return line if len(line) <= n else line[:n].rstrip() + "…"
+
     issues = []
     for line in answer.splitlines():
         line = line.strip()
         if not line.startswith("-"):
             continue
-        nums = [int(n) for n in CITE_RE.findall(line)]
+        nums = list(dict.fromkeys(int(n) for n in CITE_RE.findall(line)))  # 같은 번호를 두 번 달아도 한 번만 검사·보고
         if not nums:
-            issues.append(f"인용 없는 문장: {line[:40]}")
+            issues.append(f"인용 없는 문장: {clip(line)}")
             continue
         for n in nums:
             if not 1 <= n <= len(sources):
                 issues.append(f"존재하지 않는 출처 [{n}]")
             elif support_ratio(line, sources[n - 1]) < min_support:
-                issues.append(f"출처 [{n}] 로 뒷받침되지 않는 문장: {line[:40]}")
+                issues.append(f"출처 [{n}] 로 뒷받침되지 않는 문장: {clip(line)}")
     return issues

@@ -32,6 +32,12 @@ def render_result(meta: dict, answer: str) -> None:
              f'비용 {u["cost_krw"]}원 (실제 LLM 사용 시 약 {u["cost_krw_if_gemini"]}원)</p>')
     if meta.get("notice"):
         html(f'<p class="sp-usage text-gold-dark">{icon("circle-info")}<span class="min-w-0 flex-1">AI 연결 안내: {esc(meta["notice"])}</span></p>')
+    rp = meta.get("replaced")
+    if rp:  # LLM 초안을 걸러내고 원문 발췌로 바꾼 경우 — 오류가 아니라 안전장치가 작동한 기록
+        html(f'<p class="sp-usage text-gold-dark">{icon("shield-halved")}<span class="min-w-0 flex-1">AI 초안({esc(rp["draft_model"])})이 인용 검증을 통과하지 못해 '
+             '근거 문장을 그대로 옮긴 답으로 바꿨어요. 위 답변의 문장은 모두 출처 원문과 일치해요.</span></p>')
+        with st.expander("걸러낸 초안의 검증 기록", icon=":material/rule:"):
+            html("<div class='sp-usage'>" + "<br>".join(f"· {esc(n)}" for n in rp["notes"]) + "</div>")
     if meta.get("issues"):
         html(f'<p class="sp-usage text-up">{icon("triangle-exclamation")}<span class="min-w-0 flex-1">인용 검증 메모: {esc(" · ".join(meta["issues"]))}</span></p>')
 
