@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.166-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![OAuth2.1](https://img.shields.io/badge/Auth-OAuth%202.1%2BPKCE-000000?style=flat-square&logo=auth0&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-74%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-76%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 ![Golden](https://img.shields.io/badge/골든셋-25%2F25-F5B942?style=flat-square)
 ![Leak](https://img.shields.io/badge/정보%20유출-0건-2ED3A0?style=flat-square)
 
@@ -67,7 +67,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 
 | 골든셋 통과 | Faithfulness | 거부 정확도 | 정보 유출 | 응답 시간 p95 | 테스트 |
 |---|---|---|---|---|---|
-| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **74 passed** |
+| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **76 passed** |
 
 ---
 
@@ -112,7 +112,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | **이오리** | 데이터 엔지니어 | 문서 제작·인입 파이프라인 | MD·XLSX·HTML 파서, 문단 권한 주석(`<!-- acl -->`), 개인정보 4종 마스킹, 비동기 병렬 색인 | `data/` `app/parsers.py` `app/masking.py` `app/chunking.py` `app/index.py` |
 | **박미금** | 검색 엔지니어 | 검색 품질·권한 | 한국어 토큰화(조사 제거 + 2-gram), BM25 직접 구현, RRF 융합, 리랭커, 검색 전 권한 필터 | `app/textutil.py` `app/embedding.py` `app/bm25.py` `app/retriever.py` |
 | **홍기흥** | 백엔드 엔지니어 | API·인증·LLM | OAuth 2.1 인가 서버·리소스 서버 분리, PKCE·JWKS 검증, PRM·scope challenge, SSE 스트리밍, 구조화 로그, LLM 장애 대체 | `app/main.py` `app/auth.py` `app/llm.py` `app/memory.py` `Dockerfile` |
-| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI(랜딩·접속·작업 화면 5개), 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 82개 수집 | `ui/` `eval/` `tests/` |
+| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI(랜딩·접속·작업 화면 5개), 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 84개 수집 | `ui/` `eval/` `tests/` |
 
 일정 (Day044~055):
 
@@ -291,15 +291,15 @@ sequenceDiagram
 | API | **인증 실패 6종**, 입력 검증, 역할별 문서 수, SSE 순서, Rate limit, 기록, **step-up·PRM 발견 체인** | 8 | `test_api.py` |
 | OAuth | PKCE 전체 플로우, 코드 1회용, verifier 불일치, redirect_uri 정확히 일치, 역할 scope 상한, invalid_target, aud 바인딩, insufficient_scope | 9 | `test_oauth.py` |
 | 저장소 | 맥락·원장 계약(지워도 감사 기록 유지·세션 분리·개인정보 가림), 20턴 자르기, 30분 TTL, 연결 실패 대체, Upstash TLS, 감사 API | 7 (+6) | `test_storage.py` |
-| 지식 색인 DB | 원천 지문 결정성, PostgreSQL/pgvector 왕복, 재기동 시 저장 색인 재사용, Neo4j 연결 실패 대체 | 5 (+2) | `test_pgindex.py` |
+| 지식 색인 DB | 원천 지문 결정성, PostgreSQL/pgvector 왕복, 재기동 시 저장 색인 재사용, Neo4j 연결 실패 대체·scope 동기화 | 7 (+2) | `test_pgindex.py` |
 | 품질 | 골든셋 30 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
 
 `(+8)`은 실제 PostgreSQL·Redis 가 있어야 도는 테스트입니다(재시작 후 유지·마이그레이션 재실행·멱등 기록·세션 만료·pgvector 색인 왕복 2개·Redis TTL·둘 다 사용).
 `TEST_DATABASE_URL` · `TEST_REDIS_URL` 을 주면 임시 스키마(`sr_test_…`)·키 접두어를 만들어 돌고 끝나면 지웁니다.
-이 PC에서는 pgserver PostgreSQL 16으로 **80 passed · 2 skipped**를 확인했습니다. 대화 원장·맥락은 앞선 작업에서 운영 Neon(PostgreSQL 18, 풀러)·Upstash 왕복을 확인했고, 새 pgvector 색인과 Neo4j 거울의 실제 Neon·AuraDB 연결은 아직 미검증입니다.
+이 PC에서는 pgserver PostgreSQL 16으로 **82 passed · 2 skipped**를 확인했습니다. 대화 원장·맥락은 앞선 작업에서 운영 Neon(PostgreSQL 18, 풀러)·Upstash 왕복을 확인했고, 새 pgvector 색인과 Neo4j 거울의 실제 Neon·AuraDB 연결은 아직 미검증입니다.
 
 ```bash
-.venv\Scripts\python -m pytest -q        # 74 passed, 8 skipped in ~27s (skip = 실제 DB·Redis 테스트)
+.venv\Scripts\python -m pytest -q        # 76 passed, 8 skipped in ~21s (skip = 실제 DB·Redis 테스트)
 .venv\Scripts\python -m eval.run_eval    # eval/report.md · report.json
 ```
 
@@ -439,7 +439,7 @@ stockpick-rag/
 ├─ ui/               Streamlit 화면: app(부팅·라우터) · sp_client · sp_kit · sp_shell · sp_public · sp_work
 │                    + theme.css · tailwind.css(npm run build:css 로 생성·커밋) · assets(로고·파비콘)   (최강남)
 ├─ eval/             골든셋 30 · ragas_lite 4지표 · 품질 게이트   (최강남)
-├─ tests/            pytest 82개 수집                                  (최강남)
+├─ tests/            pytest 84개 수집                                  (최강남)
 ├─ data/             가상 문서 10종(HWPX·스캔 포함) + manifest    (이오리)
 ├─ docs/             단계별 문서 + 화면 캡처
 ├─ streamlit_app.py  Streamlit Cloud 배포용 진입점                (홍기흥)

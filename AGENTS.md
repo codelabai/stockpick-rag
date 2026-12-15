@@ -8,7 +8,7 @@
 ```
 py -3.11 -m venv .venv && set PYTHONUTF8=1 && .venv\Scripts\pip install -r requirements.txt   # requirements.txt 한글 주석 → UTF-8 모드 필수
 .venv\Scripts\python -m streamlit run ui/app.py --server.port 8501   # boot_api() 가 인가 서버(:8001)·API(:8000)를 자식으로 띄움
-PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 74 passed, 8 skipped (~27초) — skip 은 실제 DB·Redis 테스트. TEST_DATABASE_URL(pgserver)이면 80 passed, 2 skipped
+PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 76 passed, 8 skipped (~21초) — skip 은 실제 DB·Redis 테스트. TEST_DATABASE_URL(pgserver)이면 82 passed, 2 skipped
 .venv/Scripts/python -m pyflakes app ui eval tests streamlit_app.py
 PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval                  # eval/report.json·md 덮어씀 (커밋본은 gemini-2.5-flash 결과)
 npm install && npm run build:css                                     # ui/*.py 의 Tailwind 클래스를 바꿨으면 반드시 — ui/tailwind.css 커밋
