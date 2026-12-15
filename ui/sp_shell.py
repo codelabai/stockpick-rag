@@ -50,12 +50,20 @@ def flash() -> None:
         ss.flash = None
 
 
+STORE_LABEL = {"postgres": "Postgres", "redis": "Redis", "memory": "메모리"}
+
+
+def store_label(backend: str | None) -> str:
+    """'postgres+redis' → 'Postgres · Redis' (대화 원장 · 대화 맥락)."""
+    return " · ".join(STORE_LABEL.get(b, b) for b in backend.split("+")) if backend else "-"
+
+
 def page_head(page: str, h: dict) -> None:
     """화면 코드가 붙은 페이지 머리 — 오른쪽은 서버 상태(모델·기록 저장소·청크 수)."""
     label, _, code, title, desc = PAGES[page]
     up = bool(h)
     stat = "".join(f'<span class="sp-stat {"on" if up else ""}"><small>{k}</small><b>{esc(v)}</b></span>' for k, v in (
-        ("API", "정상" if up else "연결 안 됨"), ("모델", h.get("model") or "-"), ("기록", h.get("memory") or "-"),
+        ("API", "정상" if up else "연결 안 됨"), ("모델", h.get("model") or "-"), ("기록", store_label(h.get("memory"))),
         ("청크", h.get("chunks", 0))))
     html(f'''<div class="sp-pagehead flex flex-wrap items-end justify-between gap-4">
       <div class="min-w-0 max-w-3xl"><div class="flex items-center gap-2"><span class="sp-code">{esc(code)}</span>

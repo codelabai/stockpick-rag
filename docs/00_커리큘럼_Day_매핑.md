@@ -20,7 +20,9 @@
 | Day013 | Confused Deputy 차단 | 다른 리소스용 토큰(aud 불일치)은 리소스 서버가 거절 — 토큰 무단 전달 무력화 | `tests/test_api.py` aud 불일치 케이스 |
 | Day016 | Scope challenge·Step-up | 준법감시 전용 `/audit/conversations` — 권한 없으면 `403 insufficient_scope` + 필요 scope 힌트 | `app/main.py` `test_stepup_audit_endpoint` |
 | Day010 | Rate limiting·구조화 로깅 | 사용자별 1분 30회 제한(429), 요청마다 JSON 로그와 `x-request-id` | `app/main.py` `rate_limit()`, `access_log()` |
-| Day015 | Redis 대화 상태 | 대화 기록 저장소 (REDIS_URL 있으면 Redis, 없으면 메모리) | `app/memory.py` `ConversationStore` |
+| Day015 | Redis 대화 상태 | 대화 맥락 — 최근 20턴(LTRIM) · 30분 TTL(EXPIRE). REDIS_URL 없으면 원장에서 읽음 | `app/memory.py` `RedisContext` |
+| Day014 | PostgreSQL | 대화 원장(감사 기록) — 세션·턴 테이블, 저장 함수로 왕복 1회 기록. DATABASE_URL 없으면 메모리 | `app/db.py` `PostgresLedger` |
+| Day020 | Alembic DB 마이그레이션 | 테이블은 리비전 `0001`로만 생성·변경, API 기동 시 자동 적용(advisory lock) | `alembic.ini` `migrations/` |
 | Day019 | docker compose healthcheck | api·redis 헬스체크 후 ui 기동 | `docker-compose.yml` |
 | Day020 | Streamlit 채팅 UI | 랜딩·데스크 접속 + 리서치 챗·지식 베이스·검색 과정·품질·준법 감사 | `ui/app.py`, `ui/sp_*.py`, `ui/theme.css` |
 | Day022 | 인증 실패 6종 테스트 | 토큰 없음·형식 오류·서명 위조·만료·audience 불일치·issuer 불일치 (+ OAuth 플로우 거절 6종) | `tests/test_api.py` `tests/test_oauth.py` |
@@ -65,7 +67,7 @@
 | Day | 주제 | 이유 / 다른 예시 프로젝트 |
 |---|---|---|
 | Day017 | OBO | 하위 서비스 호출이 없어 이 프로젝트에는 해당 없음. MCP 서버를 호출하는 최종 프로젝트 **stockpick**에서 적용 |
-| Day014 | PostgreSQL + pgvector | 데이터가 작아 메모리 색인 사용. 문서 수만 건 이상이면 `index.py`의 저장소를 pgvector로 교체 |
+| Day014 | pgvector (벡터 색인) | PostgreSQL 은 대화 원장에 쓰고, 색인은 데이터가 작아 메모리. 문서 수만 건 이상이면 `index.py`의 저장소를 pgvector로 교체 |
 | Day025 | HWP 파싱 | HWPX(ZIP+XML) 내부통제규정 파싱 — 조(條) 단위 분할, 표 구조 추출 | `app/parsers.py` `parse_hwpx()` |
 | Day027 | 스캔 PDF OCR | 텍스트층 → 빠른 OCR → 정확한 OCR → 사람 검토 신뢰도 폴백 체인. `needs_review`는 색인 제외 | `app/ocr.py` |
 | Day036~037 | GraphRAG | 제약 스키마 엔티티·관계 추출, 그래프가 BM25·벡터와 함께 검색의 세 번째 채널 (Day031 vector+BM25+graph 결합). Text2Cypher·Neo4j는 **carpick-rag**에서 | `app/graph.py` `app/retriever.py` |

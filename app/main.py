@@ -23,6 +23,7 @@ from .auth import ROLE_LABEL, TokenError, User, verify
 from .buildsig import code_hash
 from .config import ROOT, settings
 from .index import KnowledgeIndex
+from .memory import ConversationStore
 from .rag import RagService
 from .retriever import search
 
@@ -41,11 +42,13 @@ state = State()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     t = time.perf_counter()
-    index = await KnowledgeIndex().build_async()
-    state.service = RagService(index)
-    log.info(json.dumps({"event": "index_ready", "chunks": len(index.chunks),
+    # 색인과 대화 기록 저장소(DB 마이그레이션·Neon 콜드스타트 수 초)를 동시에 준비한다
+    index, store = await asyncio.gather(KnowledgeIndex().build_async(), asyncio.to_thread(ConversationStore))
+    state.service = RagService(index, store=store)
+    log.info(json.dumps({"event": "index_ready", "chunks": len(index.chunks), "storage": store.backend,
                          "ms": round((time.perf_counter() - t) * 1000)}, ensure_ascii=False))
     yield
+    store.close()
 
 
 app = FastAPI(title="stockpick-rag API", version="1.0.0", lifespan=lifespan,
@@ -141,6 +144,7 @@ def health():
     s = state.service
     return {"status": "ok" if s else "starting", "chunks": len(s.index.chunks) if s else 0,
             "model": s.llm.name if s else None, "memory": s.store.backend if s else None,
+            "storage": s.store.storage() if s else None,  # DB 를 깨우지 않는다 — 기동 때 정한 상태만 보고
             "embedder": s.index.embedder.name if s else None,
             "build": BUILD}
 
@@ -164,7 +168,7 @@ def audit_conversations(user: User = Depends(require({"audit:read"})), s: RagSer
     research:read 만 가진 토큰으로 오면 403 insufficient_scope 와 필요 scope 힌트를 돌려준다.
     클라이언트는 그 힌트로 더 넓은 scope 를 인가 서버에 요청(step-up)해 재시도할 수 있다.
     """
-    return {"auditor": user.username, "activity": s.store.all_activity()}
+    return {"auditor": user.username, "activity": s.store.all_activity(), "storage": s.store.storage()}
 
 
 @app.get("/documents")

@@ -257,17 +257,36 @@ def audit_page() -> None:
     if r.status_code != 200:
         st.error(f"감사 로그를 불러오지 못했어요 ({r.status_code}) — {r.text[:200]}")
         return
-    act = r.json()["activity"]
-    html(f'''<div class="sp-gatebar ok">{icon("lock-open")}<div><b>audit:read 인가 완료 — 감사자 {esc(r.json()["auditor"])}</b>
-      <span>사용자별 대화 수와 최근 질문 5개를 보여 줘요. 답변 본문은 감사 화면에도 노출하지 않습니다.</span></div></div>''')
+    body = r.json()
+    act, sto = body["activity"], body.get("storage") or {}
+    ledger = {"postgres": "PostgreSQL 대화 원장 — 재시작·재배포에도 영구 보존", "memory": "메모리 원장 — 서버를 다시 띄우면 사라져요(DATABASE_URL 미설정)"}
+    ctx = {"redis": "Redis", "postgres": "PostgreSQL", "memory": "메모리"}.get(sto.get("context"), "-")
+    ttl = f'{sto["ttl_sec"] // 60}분 무활동 시 만료' if sto.get("ttl_sec") else "만료 없음"
+    html(f'''<div class="sp-gatebar ok">{icon("lock-open")}<div><b>audit:read 인가 완료 — 감사자 {esc(body["auditor"])}</b>
+      <span>사용자별 전 기간 대화·세션·거절 수와 최근 질문 5개를 보여 줘요. 답변 본문은 감사 화면에도 노출하지 않고, 저장 전에 개인정보를 가립니다.</span></div></div>''')
+    html(f'''<div class="mt-3 flex flex-wrap gap-1.5">{pill(ledger.get(sto.get("ledger"), "-"), "ok" if sto.get("durable") else "gold", "database")}
+      {pill(f"대화 맥락: {ctx} · 최근 {sto.get('max_turns', 20)}턴 · {ttl}", "navy", "clock-rotate-left")}
+      {pill(f"마이그레이션 {sto['revision']}", "navy", "code-branch") if sto.get("revision") else ""}</div>''')
+    for note in sto.get("notes") or []:
+        st.warning(note, icon=":material/warning:")
     if not act:
         html(f'<div class="sp-empty mt-4">{icon("inbox")} 아직 기록된 대화가 없어요. 다른 직원 계정으로 질문해 본 뒤 다시 열어 보세요.</div>')
         return
-    rows = "".join(f'''<tr><td><b class="text-navy">{esc(a["user"])}</b></td><td class="mono">{a["turns"]}</td>
-        <td class="mono">{dt.datetime.fromtimestamp(a["last_active"]).strftime("%m-%d %H:%M:%S")}</td>
+    role_label = {"pb": "PB", "analyst": "애널리스트", "compliance": "준법감시"}
+    rows = "".join(f'''<tr><td><b class="text-navy">{esc(a["user"])}</b><span class="block text-[.78rem] text-sub">{esc(role_label.get(a.get("role"), a.get("role") or "-"))}</span></td>
+        <td class="mono">{a["turns"]}</td><td class="mono">{a.get("sessions", "-")}</td><td class="mono">{a.get("refused", 0)}</td><td class="mono">{a.get("pii_masked", 0)}</td>
+        <td class="mono">{_kst(a["last_active"])}</td>
         <td><div class="flex flex-wrap gap-1">{"".join(f'<span class="sp-qchip">{esc(q)}</span>' for q in a["recent_questions"])}</div></td></tr>''' for a in act)
-    html(f'''<div class="sp-card mt-4 p-0"><div class="sp-xscroll"><table class="sp-tbl"><thead><tr><th>사용자</th><th>대화</th><th>마지막 활동</th><th>최근 질문</th></tr></thead>
-      <tbody>{rows}</tbody></table></div></div>''')
+    html(f'''<div class="sp-card mt-4 p-0"><div class="sp-xscroll"><table class="sp-tbl"><thead><tr><th>사용자</th><th>질문</th><th>세션</th><th>거절</th><th>가린 개인정보</th>
+      <th>마지막 활동 (KST)</th><th>최근 질문</th></tr></thead><tbody>{rows}</tbody></table></div></div>''')
+
+
+KST = dt.timezone(dt.timedelta(hours=9), "KST")
+
+
+def _kst(epoch: float) -> str:
+    """서버 시간대와 무관하게 한국 시간으로 — Streamlit Cloud 는 UTC 라 fromtimestamp() 만 쓰면 9시간 이르게 보인다."""
+    return dt.datetime.fromtimestamp(epoch, KST).strftime("%m-%d %H:%M:%S")
 
 
 # ---------------------------------------------------------------- 진입점

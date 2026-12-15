@@ -74,7 +74,7 @@ def retrieval_modes(index: KnowledgeIndex, q: str, role: str) -> dict[str, list[
 def run(write: bool = True) -> dict:
     t0 = time.perf_counter()
     index = KnowledgeIndex().build()
-    svc = RagService(index, store=ConversationStore(redis_url=""))
+    svc = RagService(index, store=ConversationStore(redis_url="", database_url=""))  # 평가 대화가 운영 감사 원장에 섞이지 않게
     golden = load_golden()
     rows, modes_hit = [], {}
     for g in golden:

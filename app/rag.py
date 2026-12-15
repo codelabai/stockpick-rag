@@ -113,5 +113,8 @@ class RagService:
 
         if remember:
             self.store.add(user, {"question": question, "rewritten": result["rewritten"],
-                                  "answer": result["answer"], "refused": result["refused"]})
+                                  "answer": result["answer"], "refused": result["refused"],
+                                  "refusal_type": result["refusal_type"], "model": result["model"],
+                                  "cited": [c["chunk_id"] for c in result["citations"]], "issues": len(result["issues"])},
+                           role=role)
         return result

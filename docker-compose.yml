@@ -7,6 +7,17 @@ services:
       interval: 5s
       retries: 10
 
+  postgres:  # 대화 원장(감사 기록). 테이블은 api 가 기동할 때 Alembic 으로 만든다
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: stockpick
+      POSTGRES_DB: stockpick
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d stockpick"]
+      interval: 5s
+      retries: 10
+
   auth:  # OAuth 2.1 인가 서버 — 화면은 토큰을 받고, API 는 공개키(JWKS)를 받아 간다
     build: .
     command: ["uvicorn", "app.aserver:app", "--host", "0.0.0.0", "--port", "8001"]
@@ -20,10 +31,12 @@ services:
         required: false
     environment:
       REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://postgres:stockpick@postgres:5432/stockpick  # .env 의 Neon 주소보다 우선(로컬 compose 전용)
       AS_URL: http://auth:8001
     ports: ["8000:8000"]
     depends_on:
       redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
       auth: { condition: service_started }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -39,3 +52,6 @@ services:
     ports: ["8501:8501"]
     depends_on:
       api: { condition: service_healthy }
+
+volumes:
+  pgdata:

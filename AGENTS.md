@@ -8,13 +8,16 @@
 ```
 py -3.11 -m venv .venv && set PYTHONUTF8=1 && .venv\Scripts\pip install -r requirements.txt   # requirements.txt 한글 주석 → UTF-8 모드 필수
 .venv\Scripts\python -m streamlit run ui/app.py --server.port 8501   # boot_api() 가 인가 서버(:8001)·API(:8000)를 자식으로 띄움
-PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 62 passed (~3초)
+PYTHONUTF8=1 .venv/Scripts/python -m pytest tests -q                # 69 passed, 6 skipped (~4초) — skip 은 실제 DB·Redis 테스트
 .venv/Scripts/python -m pyflakes app ui eval tests streamlit_app.py
 PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval                  # eval/report.json·md 덮어씀 (커밋본은 gemini-2.5-flash 결과)
 npm install && npm run build:css                                     # ui/*.py 의 Tailwind 클래스를 바꿨으면 반드시 — ui/tailwind.css 커밋
 ```
 
 - 테스트는 `run(write=False)` 라 리포트를 덮어쓰지 않는다. 리포트 갱신은 eval 을 직접 실행할 때만.
+- 실제 DB·Redis 테스트: `TEST_DATABASE_URL=… TEST_REDIS_URL=… pytest tests/test_storage.py` — 임시 스키마 `sr_test_*`·키 접두어를 만들고 지운다(운영 주소를 넣어도 안전).
+  로컬 PostgreSQL 은 pgserver(venv 에만 설치, requirements 아님)로 — 띄운 파이썬 프로세스가 살아 있어야 하니 같은 프로세스에서 pytest.main() 을 부른다.
+- 마이그레이션: `.venv\Scripts\alembic upgrade head` (API 기동 시 자동). 테이블 변경은 `migrations/versions/` 새 리비전으로만.
 - 계정(비밀번호 demo1234): kim.pb(PB) · lee.analyst(애널리스트, 발간 전 초안) · park.comp(준법감시, audit:read step-up 가능).
 
 ## 화면 구조 (ui/)
@@ -39,6 +42,12 @@ npm install && npm run build:css                                     # ui/*.py �
 - 코드체(`--mono`, Tailwind `font-mono`)에는 한글 대체 글꼴로 Pretendard 를 둔다. JetBrains Mono 에 한글이 없어 Windows 고정폭 글꼴(굴림체 계열)로 떨어지면 작은 글자가 뭉개진다. 한글이 들어가는 라벨은 0.72rem 이상, 자간 0.05em 이하.
 - **LLM 오류를 화면에 그대로 쓰지 말 것** — httpx 예외 문자열에 요청 URL 이 들어가고, Gemini 키를 `params={"key": …}` 로 보내면 키가 화면에 노출된다(2026-12-15 라이브 사건). 키는 `x-goog-api-key` 헤더, 오류는 `llm.safe_error()`.
 - `gemini-2.5-flash` 는 2026-12 새 사용자에게 404. 기본값 `gemini-3.5-flash-lite`(`GEMINI_MODEL` 로 변경). 테스트는 `conftest.py` 가 키를 비워 모의 모드 고정 — 실제 키가 있으면 평가가 비결정적이 된다.
+- 대화 기록 = **대화 맥락**(Redis, 20턴·30분 TTL, 지울 수 있음) + **대화 원장**(PostgreSQL, 감사 기록, 지우지 않음). URL 이 없으면 각각 메모리.
+  `conftest.py` 가 REDIS_URL·DATABASE_URL 을 비운다 — 예전엔 REDIS_URL 을 안 비워서 pytest 가 운영 Redis 에 테스트 대화를 썼다. eval 도 database_url="".
+- Upstash 는 TLS 전용 — `redis://…upstash.io` 는 서버가 끊어 조용히 메모리로 떨어졌다(2026-12-15 발견) → config 가 `rediss://` 로 보정.
+- `alembic.ini` 는 ASCII 만 — Alembic 이 OS 인코딩(cp949)으로 읽어 한글 주석이면 UnicodeDecodeError. 설명은 `migrations/env.py` 에.
+- Neon: 왕복 ~0.19초(한국↔싱가포르). 기록은 저장 함수 `record_turn()` 1회(멱등 `turn_key`). 풀은 `min_size=0, max_idle=60` — 연결을 붙잡으면
+  5분 자동 정지를 못 해 무료 100 CU-시간/월을 넘긴다. `/health` 에서 DB 를 조회하지 말 것(keepalive 가 매시간 부름).
 - 모의 LLM은 어떤 근거로든 문장을 엮어 답하지만, 실제 LLM은 출처에 답이 없다고 판단하면 "자료에서 확인되지 않습니다"라고 답해 `_not_found` 를 거쳐 '근거 없음' 거절이 된다.
   readme 의 시연 표는 모의 모드 기준 — 둘 다 정상이고 골든 유출 점검은 둘 다 통과한다(2026-12-15 라이브: 애널리스트의 '고객 A 포트폴리오 반도체 비중은?').
 - Gemini 429(한도 초과)는 코드 오류가 아니라 키의 무료 등급 한도 — 대체 모델 순회(`GEMINI_FALLBACK_MODELS`) + 막힌 모델 쉬게 하기(`_COOLDOWN`, retryDelay). LLM 장애 사유는 `issues`(빨강, 인용 검증용)가 아니라 `notice`(호박색 'AI 연결 안내')로.

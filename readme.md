@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.166-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![OAuth2.1](https://img.shields.io/badge/Auth-OAuth%202.1%2BPKCE-000000?style=flat-square&logo=auth0&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-62%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-69%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 ![Golden](https://img.shields.io/badge/골든셋-25%2F25-F5B942?style=flat-square)
 ![Leak](https://img.shields.io/badge/정보%20유출-0건-2ED3A0?style=flat-square)
 
@@ -67,7 +67,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 
 | 골든셋 통과 | Faithfulness | 거부 정확도 | 정보 유출 | 응답 시간 p95 | 테스트 |
 |---|---|---|---|---|---|
-| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **62 passed** |
+| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **69 passed** |
 
 ---
 
@@ -134,10 +134,10 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | 리랭킹 | 경량 교차 점수 (핵심어·벡터·종목) | 키·GPU 없이 동작, 점수 구성이 투명 | BGE-Reranker (운영 시 교체) |
 | 문서 파싱 | openpyxl, 표준 `html.parser` | 의존성 최소화, 표 구조를 문장으로 보존 | Unstructured (무겁고 결과 제어가 어려움) |
 | LLM | 모의 추출형 LLM / Gemini 2.5 Flash / GPT-4o-mini | 기본은 키 없이 재현 가능, 키가 있으면 실제 모델 | - |
-| 대화 기록 | Redis (선택) / 메모리 | 같은 인터페이스로 환경에 따라 교체 | DB 테이블 (턴 단위 저장엔 과함) |
+| 대화 기록 | 대화 맥락 Redis(TTL) + 대화 원장 PostgreSQL(Neon) · Alembic / 없으면 메모리 | 멀티턴 상태는 빠르고 만료되는 Redis에, 지우면 안 되는 감사 기록은 영구 DB에 — 금융권 기록 보존 요건. URL만 넣으면 전환 | 한 저장소에 모두 (만료·보존 요건이 달라 섞이면 둘 다 어긋남) |
 | 화면 | Streamlit 1.68 + Tailwind(사전 빌드) + theme.css | 과정에서 배운 도구로 빠르게, 반응형 유틸리티로 상용 서비스 느낌 | React (과정 범위 밖) |
 | 테스트 | pytest 9.2 + FastAPI TestClient | 서버를 띄우지 않고 API까지 테스트 | - |
-| 배포 | Docker Compose (api·ui·redis, healthcheck) | 한 명령으로 동일 환경 재현 | - |
+| 배포 | Docker Compose (api·ui·redis·postgres, healthcheck) | 한 명령으로 동일 환경 재현 | - |
 
 ---
 
@@ -172,7 +172,9 @@ flowchart TB
     UI -- "② HTTP + Bearer (RS256)" --> API
     E1 --> R1
     R3 --- EB
-    R7 --> S[(대화 기록<br/>Redis / 메모리)]
+    R7 --> S[(대화 맥락<br/>Redis · TTL 30분)]
+    R7 --> SL[(대화 원장 · 감사<br/>PostgreSQL · Alembic)]
+    E3 --- SL
     R5 -. 키가 있으면 .-> G[Gemini / OpenAI]
 ```
 
@@ -281,16 +283,22 @@ sequenceDiagram
 
 | 층 | 대상 | 개수 | 파일 |
 |---|---|---|---|
-| 단위 | 파서 4종(HWPX·OCR 포함), 마스킹 2종, 청킹 비교, 투자권유 감지 7종, 인용 검사, 재번호, OCR 폴백 체인, 연도 인식 | 24 | `test_ingest.py` `test_policy_rag.py` |
-| 검색 | 코드 검색, 리랭킹, 권한 필터(골든셋 전체), 감사자 권한, 그래프 검색 채널 | 7 | `test_search.py` |
-| 그래프 | 엔티티·관계 추출, 스키마 검증, 정규화, 인용 해석 | 4 | `test_graph.py` |
-| 서비스 | 거절 인용, 멀티턴, 역할별 답변 차이 | 3 | `test_policy_rag.py` |
-| API | **인증 실패 6종**, 입력 검증, 역할별 문서 수, SSE 순서, Rate limit, 기록, **step-up·PRM 발견 체인** | 9 | `test_api.py` |
-| OAuth | PKCE 전체 플로우, 코드 1회용, verifier 불일치, redirect_uri 정확히 일치, 역할 scope 상한, invalid_target, aud 바인딩, insufficient_scope | 8 | `test_oauth.py` |
+| 단위 | 파서 4종(HWPX·OCR 포함), 마스킹 2종, 청킹 비교, OCR 폴백 체인, 연도 인식 | 10 | `test_ingest.py` |
+| 정책·서비스 | 투자권유 감지 7종, 인용 검사(중복 보고·걸러낸 초안 분리), 재번호, 거절 인용, 멀티턴, 역할별 답변 차이 | 15 | `test_policy_rag.py` |
+| LLM 장애 | 404·429 대체 모델, 키 노출 차단, 근거 없음 인식, 오류 안내(notice) | 9 | `test_llm_errors.py` |
+| 검색 | 코드 검색, 리랭킹, 권한 필터(골든셋 전체), 감사자 권한, 그래프 검색 채널 | 5 | `test_search.py` |
+| 그래프 | 엔티티·관계 추출, 스키마 검증, 정규화, 인용 해석 | 5 | `test_graph.py` |
+| API | **인증 실패 6종**, 입력 검증, 역할별 문서 수, SSE 순서, Rate limit, 기록, **step-up·PRM 발견 체인** | 8 | `test_api.py` |
+| OAuth | PKCE 전체 플로우, 코드 1회용, verifier 불일치, redirect_uri 정확히 일치, 역할 scope 상한, invalid_target, aud 바인딩, insufficient_scope | 9 | `test_oauth.py` |
+| 저장소 | 맥락·원장 계약(지워도 감사 기록 유지·세션 분리·개인정보 가림), 20턴 자르기, 30분 TTL, 연결 실패 대체, Upstash TLS, 감사 API | 7 (+6) | `test_storage.py` |
 | 품질 | 골든셋 30 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
 
+`(+6)`은 실제 PostgreSQL·Redis 가 있어야 도는 테스트입니다(재시작 후 유지·마이그레이션 재실행·멱등 기록·세션 만료·Redis TTL·둘 다 사용).
+`TEST_DATABASE_URL` · `TEST_REDIS_URL` 을 주면 임시 스키마(`sr_test_…`)·키 접두어를 만들어 돌고 끝나면 지웁니다 —
+로컬 PostgreSQL 16(pgserver)과 운영 Neon(PostgreSQL 18, 풀러) + Upstash 에서 모두 통과(75 passed)를 확인했습니다.
+
 ```bash
-.venv\Scripts\python -m pytest -q        # 62 passed in ~3s
+.venv\Scripts\python -m pytest -q        # 69 passed, 6 skipped in ~4s (skip = 실제 DB·Redis 테스트)
 .venv\Scripts\python -m eval.run_eval    # eval/report.md · report.json
 ```
 
@@ -393,7 +401,9 @@ py -3.11 -m venv .venv
 
 **Streamlit Community Cloud 배포**: 저장소를 GitHub에 push한 뒤 진입점을 저장소 루트의 `streamlit_app.py`로 지정하면 됩니다. 클라우드에서도 인가 서버와 FastAPI가 자식 프로세스로 실제 기동되어 OAuth 2.1 PKCE·SSE·Rate Limiting이 그대로 동작합니다(외부에 열리는 포트는 Streamlit 하나뿐이라 브라우저 리다이렉트 대신 Streamlit이 사용자 에이전트 역할을 겸해 PKCE 전 과정을 수행합니다 — 단순화는 docs/03_설계.md 참고). 절차와 파일 규칙은 [docs/06_배포.md](docs/06_배포.md) 6.1-C절 참고.
 
-**Docker**: `docker compose up --build` (api·ui·redis, healthcheck 순서 기동)
+**Docker**: `docker compose up --build` (api·ui·redis·postgres, healthcheck 순서 기동)
+
+**대화 기록 DB**: `.env` 에 `REDIS_URL`(Upstash 등) · `DATABASE_URL`(Neon 무료 등급 등)을 넣으면 각각 대화 맥락 · 대화 원장으로 쓰입니다. 비우면 메모리. API 가 기동할 때 Alembic 마이그레이션으로 테이블을 자동으로 만듭니다(직접 하려면 `.venv\Scripts\alembic upgrade head`).
 
 시연 계정 (비밀번호 `demo1234`): `kim.pb` 김모란(PB) · `lee.analyst` 이오리(애널리스트) · `park.comp` 박미금(준법감시)
 
@@ -411,7 +421,8 @@ stockpick-rag/
 │  ├─ auth.py        JWKS 검증·scope, 시연 계정                   (홍기흥)
 │  ├─ pkce.py        RFC 7636 verifier·challenge                  (홍기흥)
 │  ├─ llm.py         모의 LLM / Gemini·OpenAI, 비용 계산          (홍기흥)
-│  ├─ memory.py      대화 기록, 멀티턴 질문 보완                  (홍기흥)
+│  ├─ memory.py      대화 맥락(Redis·메모리) + 원장 선택, 멀티턴  (홍기흥)
+│  ├─ db.py          PostgreSQL 대화 원장, Alembic 자동 적용      (홍기흥)
 │  ├─ parsers.py     MD·XLSX·HTML·HWPX 파서, 문단 권한            (이오리)
 │  ├─ ocr.py         스캔 OCR 신뢰도 폴백 체인                    (이오리)
 │  ├─ masking.py     개인정보 마스킹                              (이오리)
@@ -446,7 +457,8 @@ stockpick-rag/
 | 매매 권유 감지가 정규식 | 돌려 말하는 질문을 놓칠 수 있음 | LLM 분류기 + Guardrails (최종 프로젝트, Day089) |
 | 문서 10종 | 검색 방식 간 차이가 작게 보임 | 문서 수백 건으로 확대 |
 | 메모리 색인 | 대용량·다중 서버 불가 | pgvector (Day014) |
-| Docker·Redis 미검증 | 작성 PC에 해당 환경 없음 | Docker 환경에서 compose 검증 |
+| Docker 미검증 | 작성 PC에 Docker 없음 (Redis·PostgreSQL 은 Upstash·Neon·로컬 PostgreSQL 로 검증) | Docker 환경에서 compose 검증 |
+| 대화 원장 보존 기간·암호화 정책 없음 | 데모 데이터라 무기한 보존, 평문 | 보존 주기 배치 삭제·열 단위 암호화·접근 감사 (운영 규정에 맞춰) |
 | 프롬프트 인젝션 방어 없음 | 사내 문서만 써서 위험은 낮음 | 외부 데이터가 들어오는 최종 프로젝트에서 방어 (Day087~088) |
 
 ### 최종 프로젝트(stockpick)로 확장

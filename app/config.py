@@ -4,11 +4,26 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
+
+
+def _redis_url() -> str:
+    """Upstash 는 TLS 전용이라 redis:// 로 적으면 서버가 연결을 끊고, 저장소가 조용히 메모리로 떨어진다(2026-12-15 발견).
+    Upstash 주소면 rediss:// 로 바로잡는다."""
+    url = os.getenv("REDIS_URL", "").strip()
+    if url.startswith("redis://") and (urlparse(url).hostname or "").endswith(".upstash.io"):
+        url = "rediss://" + url[len("redis://"):]
+    return url
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()  # "KEY=" 처럼 빈 값이면 기본값
+    return int(raw) if raw else default
 
 
 @dataclass(frozen=True)
@@ -22,7 +37,11 @@ class Settings:
     # 기본 모델이 한도 초과(429)·과부하(503)일 때 차례로 쓸 대체 모델(쉼표 구분). 무료 등급 한도는 모델별로 따로 센다
     gemini_fallback_models: tuple = field(default_factory=lambda: tuple(
         m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-flash-lite-latest").split(",") if m.strip()))
-    redis_url: str = field(default_factory=lambda: os.getenv("REDIS_URL", ""))
+    # 대화 기록 (Day015 Redis · Day014/020 PostgreSQL·Alembic) — 비어 있으면 프로세스 메모리
+    redis_url: str = field(default_factory=_redis_url)                                    # 단기 대화 맥락(멀티턴)
+    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip())  # 영구 대화 원장(감사)
+    db_schema: str = field(default_factory=lambda: os.getenv("DB_SCHEMA", "").strip() or "stockpick_rag")
+    history_ttl_sec: int = field(default_factory=lambda: _int_env("HISTORY_TTL_SEC", 1800))  # 무활동 시 대화 맥락 만료(0=만료 없음)
     rate_limit_per_min: int = 30
     chunk_max_chars: int = 220
     top_k: int = 4
