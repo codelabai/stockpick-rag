@@ -12,7 +12,7 @@ from sp_kit import avatar, esc, html, icon, pill, ticker_html
 
 def brand_html(dark: bool = False) -> str:
     return (f'<span class="inline-flex items-center gap-2.5"><span class="sp-mark h-9 w-9"></span><span class="leading-none">'
-            f'<b class="block text-[1.2rem] font-black tracking-tight {"text-white" if dark else "text-navy"}">STOCK<i class="not-italic text-gold">PICK</i></b>'
+            f'<b class="block text-[1.2rem] font-black tracking-tight {"text-white" if dark else "text-navy"}">STOCK<i class="not-italic text-gold">PICK</i><span class="ml-1.5 rounded bg-gold px-1.5 py-0.5 align-middle font-mono text-[.6rem] font-extrabold tracking-[.14em] text-navy">RAG</span></b>'
             f'<small class="mt-1 block font-mono text-[.58rem] font-bold tracking-[.2em] {"text-gold-light" if dark else "text-sub"}">RESEARCH DESK</small></span></span>')
 
 
