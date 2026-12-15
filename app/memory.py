@@ -77,7 +77,7 @@ class RedisContext:
     """단기 대화 맥락 — 사용자별 Redis 리스트, 최근 MAX_TURNS 턴, 마지막 대화부터 TTL 뒤 자동 삭제(Day015)."""
     name = "redis"
 
-    def __init__(self, client, ttl: int, prefix: str = "stockpick:hist:"):
+    def __init__(self, client, ttl: int, prefix: str = "stockpickrag:hist:"):
         self.r, self.ttl, self.prefix = client, ttl, prefix
 
     def add(self, user: str, turn: dict) -> None:
@@ -99,7 +99,7 @@ class RedisContext:
 
 class ConversationStore:
     def __init__(self, redis_url: str | None = None, database_url: str | None = None,
-                 ttl: int | None = None, schema: str | None = None, redis_prefix: str = "stockpick:hist:"):
+                 ttl: int | None = None, schema: str | None = None, redis_prefix: str = "stockpickrag:hist:"):
         self.ttl = settings.history_ttl_sec if ttl is None else ttl
         self.notes: list[str] = []
         self.errors = 0
