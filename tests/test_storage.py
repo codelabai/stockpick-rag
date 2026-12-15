@@ -120,7 +120,7 @@ def test_postgres_store_contract(pg_schema):
     store = ConversationStore(redis_url="", database_url=PG_URL, schema=pg_schema)
     try:
         s = store.storage()
-        assert store.backend == "postgres" and s["durable"] and s["revision"] == "0001" and not s["notes"]
+        assert store.backend == "postgres" and s["durable"] and s["revision"] == "0002" and not s["notes"]
         _contract(store)
         assert store.errors == 0
     finally:
