@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 
-import httpx
+import httpx2 as httpx
 import streamlit as st
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")  # localhost 는 Windows 에서 IPv6(::1) 시도로 호출마다 수 초 지연된다

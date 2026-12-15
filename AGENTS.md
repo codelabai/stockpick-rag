@@ -29,6 +29,7 @@ npm install && npm run build:css                                     # ui/*.py �
 
 ## 주의 (겪은 것)
 
+- HTTP 클라이언트는 `httpx2` — `import httpx2 as httpx` 별칭으로 쓴다. httpx 는 2024년 이후 유지보수 중단이라 Pydantic 팀이 httpx2(httpx 0.28.1 포크, API 동일)로 인수했고, httpx 만 있으면 starlette TestClient 가 StarletteDeprecationWarning 을 낸다. 둘은 공존 가능하니 다른 패키지가 httpx 를 요구해도 문제없다.
 - `theme.css` 에 왼쪽 꺾쇠 문자 금지(주석 포함) — st.html DOMPurify 가 style 태그를 통째로 지운다. 인라인 SVG·data:image/svg+xml img 도 지워짐 → 로고는 CSS 배경.
 - Streamlit 기본 `p, ol, ul, dl { margin-bottom: 1rem; font-size: 1rem }` 과 `.st-emotion-cache ul { padding-left: 2rem }` 을 theme.css 가 덮는다.
   그 규칙의 특이도가 Tailwind 보다 높으니 **ul·ol·p 에 padding/mb 유틸리티를 쓰지 말고** 감싸는 div 에 준다.

@@ -15,7 +15,7 @@ import os
 import sys
 from pathlib import Path
 
-import httpx
+import httpx2 as httpx
 import streamlit as st
 from dotenv import load_dotenv
 

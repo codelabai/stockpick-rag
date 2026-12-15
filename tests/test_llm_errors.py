@@ -1,5 +1,5 @@
 """외부 LLM 오류가 화면에 API 키를 드러내지 않는지 (2026-12-15 라이브에서 Gemini 404 오류 URL 에 키가 노출된 사건)."""
-import httpx
+import httpx2 as httpx
 import pytest
 
 from app import llm

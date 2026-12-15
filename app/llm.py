@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import time
 
-import httpx
+import httpx2 as httpx
 
 from .chunking import split_sentences
 from .companies import COMPANIES
