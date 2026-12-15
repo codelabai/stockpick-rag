@@ -7,7 +7,7 @@ from __future__ import annotations
 import streamlit as st
 
 from sp_client import PAGES, go, logout, persona, ss
-from sp_kit import avatar, esc, html, icon, pill, ticker_html
+from sp_kit import avatar, esc, html, icon, pill, ticker_html, totop
 
 
 def brand_html(dark: bool = False) -> str:
@@ -81,6 +81,6 @@ def footer() -> None:
       <div><h5>RAG</h5><span>하이브리드 검색 · RRF</span><span>GraphRAG 채널</span><span>리랭킹 · 근거 기준</span><span>인용 검증</span></div>
       <div><h5>보안</h5><span>OAuth 2.1 + PKCE</span><span>문단 단위 권한</span><span>개인정보 마스킹</span><span>step-up 감사</span></div>
       <div><h5>품질</h5><span>골든셋 30문항</span><span>Ragas 4지표</span><span>유출 점검</span><span>품질 게이트</span></div></div>
-      <div class="border-t border-white/10"><div class="mx-auto flex max-w-site flex-wrap justify-between gap-2 px-5 py-4 text-[.78rem] text-[#77839d] md:px-10">
+      <div class="border-t border-white/10"><div class="mx-auto flex max-w-site flex-wrap items-center justify-between gap-2 px-5 py-4 text-[.78rem] text-[#77839d] md:px-10">
         <span>© 2027 STOCKPICK Research Desk · LG CNS AI캠퍼스 RAG 프로젝트 · 투자 권유가 아닙니다</span>
-        <span>사진 Unsplash · 아이콘 Font Awesome · 글꼴 Pretendard(눈누) · Noto Serif KR · JetBrains Mono(Google Fonts)</span></div></div></footer>''')
+        <span>사진 Unsplash · 아이콘 Font Awesome · 글꼴 Pretendard(눈누) · Noto Serif KR · JetBrains Mono(Google Fonts)</span>{totop()}</div></div></footer>''')

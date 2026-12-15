@@ -367,3 +367,21 @@ button:disabled { opacity: .45; transform: none !important; box-shadow: none !im
   .st-key-card-roster { padding: 18px; }
   .st-key-card-kbfilter [data-testid="stTextInput"] { min-width: 0; max-width: none; width: 100%; }
 }
+
+[data-testid="stElementContainer"]:has(#totop-js) { display: none; }
+/* ---------- 맨 위로 — 시세 전광판 상승 틱 ---------- */
+.sp-top { appearance: none; -webkit-appearance: none; margin: 0; font: inherit; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; white-space: nowrap; transition: transform .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease; padding: .6rem .95rem .6rem .8rem; border: 1px solid rgba(232, 163, 23, .35); border-radius: 8px; background: var(--deep); color: var(--gold-l);
+  font-family: var(--mono); font-size: .76rem; font-weight: 700; letter-spacing: .06em; box-shadow: inset 0 -2px 0 rgba(232, 163, 23, .18); }
+.sp-top-bars { display: inline-block; width: 18px; height: 13px; opacity: .9;
+  background: linear-gradient(#e5384b, #e5384b) 0 100% / 3px 30% no-repeat, linear-gradient(#e5384b, #e5384b) 5px 100% / 3px 55% no-repeat,
+    linear-gradient(#e5384b, #e5384b) 10px 100% / 3px 75% no-repeat, linear-gradient(#e5384b, #e5384b) 15px 100% / 3px 100% no-repeat; }
+.sp-top-sym { color: #fff; }
+.sp-top-tri { color: #e5384b; font-size: .95rem; text-shadow: 0 0 8px rgba(229, 56, 75, .65); transition: transform .2s ease; }
+.sp-top-chg { color: #9aa6c0; font-family: "Pretendard Variable", sans-serif; font-weight: 500; letter-spacing: 0; }
+.sp-top:hover { border-color: var(--gold); background: var(--navy2); transform: translateY(-2px); }
+.sp-top:hover .sp-top-tri { transform: translateY(-3px); }
+.sp-top:hover .sp-top-bars { animation: sp-top-tick .8s ease-in-out infinite alternate; }
+@keyframes sp-top-tick { from { opacity: .45; } to { opacity: 1; } }
+.sp-top:focus-visible { outline: 2px solid var(--gold-l); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .sp-top, .sp-top * { animation: none !important; transition: none !important; } }
+.sp-top { margin-left: auto; }  /* 푸터 아래 줄이 길어 버튼은 항상 다음 줄 — 오른쪽 끝으로 */
