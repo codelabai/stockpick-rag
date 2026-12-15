@@ -45,6 +45,8 @@ class Settings:
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", "").strip())
     neo4j_username: str = field(default_factory=lambda: os.getenv("NEO4J_USERNAME", "neo4j").strip())
     neo4j_password: str = field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", "").strip())
+    # 공유 AuraDB 에서 이 프로젝트 그래프를 가리는 scope (무료 인스턴스는 DB 가 하나라 프로젝트별로 나눠 쓴다)
+    neo4j_scope: str = field(default_factory=lambda: os.getenv("NEO4J_SCOPE", "stockpickrag").strip())
     history_ttl_sec: int = field(default_factory=lambda: _int_env("HISTORY_TTL_SEC", 1800))  # 무활동 시 대화 맥락 만료(0=만료 없음)
     rate_limit_per_min: int = 30
     chunk_max_chars: int = 220

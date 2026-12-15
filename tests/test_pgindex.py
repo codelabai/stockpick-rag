@@ -109,3 +109,65 @@ def test_pgindex_boot_reuses_stored_index(pg_schema):
     finally:
         object.__setattr__(settings, "database_url", original_url)
         object.__setattr__(settings, "db_schema", original_schema)
+
+# ---------------------------------------------------------------- Neo4j 거울 동기화 (가짜 드라이버)
+class _FakeResult:
+    def __init__(self, rows=()):
+        self._rows = list(rows)
+
+    def single(self):
+        return self._rows[0] if self._rows else None
+
+
+class _SyncSession:
+    def __init__(self, fp=None):
+        self.fp = fp
+        self.calls = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def run(self, text, params=None, **kw):
+        return _FakeResult([{"fp": self.fp}] if self.fp else [])
+
+    def execute_write(self, work):
+        class Tx:
+            def run(tx_self, text, **kw):
+                self.calls.append((text, kw))
+                return _FakeResult()
+        work(Tx())
+
+
+class _SyncDriver:
+    def __init__(self, fp=None):
+        self.session_obj = _SyncSession(fp)
+
+    def session(self):
+        return self.session_obj
+
+
+def test_neo4j_sync_is_scoped_to_project():
+    idx = KnowledgeIndex().build()
+    driver = _SyncDriver()
+    assert neo4jstore.sync_graph(driver, idx.graph, "fp-test") == "synced"
+    calls = driver.session_obj.calls
+    # 삭제는 자기 scope 안에서만 — 공유 AuraDB 의 다른 프로젝트 그래프를 지우지 않는다
+    assert calls[0][0] == "MATCH ()-[r]->() WHERE r.scope = $scope DELETE r"
+    assert calls[1][0] == "MATCH (n) WHERE n.scope = $scope DELETE n"
+    assert not any("DETACH DELETE" in c[0] for c in calls)
+    assert all(kw.get("scope") == "stockpickrag" for _, kw in calls)      # 모든 질의에 scope 매개변수
+    nodes = [c for c in calls if "MERGE (n:" in c[0]]
+    rels = [c for c in calls if "MERGE (a)-[x:" in c[0]]
+    assert nodes and rels
+    assert any("_StockpickMeta" in c[0] for c in calls)
+
+
+def test_neo4j_sync_skips_when_fingerprint_current():
+    idx = KnowledgeIndex().build()
+    driver = _SyncDriver(fp="fp-same")
+    assert neo4jstore.sync_graph(driver, idx.graph, "fp-same") == "current"
+    assert driver.session_obj.calls == []
+

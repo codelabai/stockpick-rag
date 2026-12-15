@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
         driver = await asyncio.to_thread(neo4jstore.connect_neo4j, settings.neo4j_uri, settings.neo4j_username, settings.neo4j_password)
         if driver is not None:
             try:
-                await asyncio.to_thread(neo4jstore.sync_graph, driver, index.graph, index.fingerprint)
+                await asyncio.to_thread(neo4jstore.sync_graph, driver, index.graph, index.fingerprint, settings.neo4j_scope)
                 state.neo4j = "neo4j"
                 state.neo4j_driver = driver
             except Exception as e:

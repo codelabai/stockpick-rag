@@ -34,31 +34,36 @@ def connect_neo4j(uri: str, user: str, password: str, timeout: float = 4.0):
         return None
 
 
-def sync_graph(driver, graph, fp: str) -> str:
-    """지문이 다르면 그래프 전체를 한 트랜잭션으로 교체한다. 반환: 'current' | 'synced'."""
+def sync_graph(driver, graph, fp: str, scope: str = "stockpickrag") -> str:
+    """지문이 다르면 자기 scope 안의 그래프만 한 트랜잭션으로 교체한다. 반환: 'current' | 'synced'.
+
+    무료 AuraDB 인스턴스는 DB 가 하나라 여러 예시 프로젝트가 나눠 쓴다 — 모든 노드·관계에 scope 속성을 달고,
+    지우는 것도 자기 scope 안에서만이다. 다른 프로젝트의 그래프는 절대 건드리지 않는다.
+    """
     with driver.session() as s:
-        cur = s.run(f"MATCH (m:{META_LABEL} {{key: 'graph'}}) RETURN m.fp AS fp").single()
+        cur = s.run(f"MATCH (m:{META_LABEL} {{key: 'graph', scope: $scope}}) RETURN m.fp AS fp", scope=scope).single()
         if cur and cur["fp"] == fp:
             return "current"
 
         def work(tx):
-            tx.run("MATCH (n) DETACH DELETE n")
+            tx.run("MATCH ()-[r]->() WHERE r.scope = $scope DELETE r", scope=scope)
+            tx.run("MATCH (n) WHERE n.scope = $scope DELETE n", scope=scope)
             by_label: dict[str, list] = {}
             for name, typ in sorted(graph.entities.items()):
                 by_label.setdefault(typ, []).append({"key": name})
             for label, rows in sorted(by_label.items()):
-                tx.run(f"UNWIND $rows AS row CREATE (n:{label} {{key: row.key}})", rows=rows)
+                tx.run(f"UNWIND $rows AS row MERGE (n:{label} {{key: row.key, scope: $scope}})", rows=rows, scope=scope)
             # 관계는 (출발 타입, 관계, 도착 타입) 모양별로 묶어 UNWIND — 라벨·관계명은 스키마 고정값이라 문자열로 둬도 안전하다
             by_shape: dict[tuple, list] = {}
             for r in graph.relations:
                 sl, dl = graph.entities.get(r.source, "Entity"), graph.entities.get(r.target, "Entity")
                 by_shape.setdefault((sl, r.type, dl), []).append({"sk": r.source, "dk": r.target, "ev": r.evidence})
             for (sl, t, dl), rows in sorted(by_shape.items()):
-                tx.run(f"UNWIND $rows AS row MATCH (a:{sl} {{key: row.sk}}), (b:{dl} {{key: row.dk}}) "
-                       f"CREATE (a)-[:{t} {{evidence: row.ev}}]->(b)", rows=rows)
-            tx.run(f"CREATE (m:{META_LABEL} {{key: 'graph', fp: $fp}})", fp=fp)
+                tx.run(f"UNWIND $rows AS row MATCH (a:{sl} {{key: row.sk, scope: $scope}}), (b:{dl} {{key: row.dk, scope: $scope}}) "
+                       f"MERGE (a)-[x:{t} {{evidence: row.ev, scope: $scope}}]->(b)", rows=rows, scope=scope)
+            tx.run(f"MERGE (m:{META_LABEL} {{key: 'graph', scope: $scope}}) SET m.fp = $fp", scope=scope, fp=fp)
 
         s.execute_write(work)
-    log.info(json.dumps({"event": "neo4j_synced", "entities": len(graph.entities), "relations": len(graph.relations)},
-                        ensure_ascii=False))
+    log.info(json.dumps({"event": "neo4j_synced", "entities": len(graph.entities), "relations": len(graph.relations),
+                         "scope": scope}, ensure_ascii=False))
     return "synced"
