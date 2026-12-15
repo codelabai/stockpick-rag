@@ -29,6 +29,7 @@ st.set_page_config(page_title="STOCKPICK Research Desk · 증권사 리서치 �
                    layout="wide", initial_sidebar_state="collapsed")
 
 from sp_client import API, AS_URL, PAGES, health, init_session, ss  # noqa: E402
+from app.buildsig import code_hash  # noqa: E402
 from sp_kit import load_assets  # noqa: E402
 from sp_public import landing, login  # noqa: E402
 from sp_shell import topbar  # noqa: E402
@@ -36,24 +37,23 @@ from sp_work import work  # noqa: E402
 
 
 @st.cache_resource
-def boot_api() -> str:
-    """API·인가 서버가 없으면 uvicorn 자식 프로세스로 띄운다. 프로세스당 한 번만 실행된다.
+def boot_api(mine: str) -> str:
+    """API·인가 서버가 없으면 uvicorn 자식 프로세스로 띄운다. 코드 해시(mine)가 바뀔 때만 다시 실행된다.
 
     - 이미 떠 있는 서버는 /health 의 코드 해시가 지금 코드와 같을 때만 쓴다(재배포 후 살아남은 옛 서버 배제)
     - Streamlit Cloud 의 Secrets 는 환경변수가 아니라 st.secrets 로만 들어오므로 자식 프로세스 환경으로 복사한다
     - API_URL 이 localhost 가 아니면(외부 서버를 쓰는 경우) 아무것도 하지 않는다
+    - 코드 해시(mine)를 캐시 키로 받는다 — Streamlit Cloud 는 푸시를 받으면 프로세스를 재시작하지 않고 화면만 다시 그려서, 인자 없이 캐시하면 app/ 이 바뀌어도 옛 API 가 계속 돈다
     """
     import signal
     import subprocess
     import time
     from urllib.parse import urlparse
 
-    from app.buildsig import code_hash
 
     url = urlparse(API)
     if url.hostname not in ("localhost", "127.0.0.1") or os.getenv("STOCKPICK_NO_SPAWN"):
         return "external-or-disabled"
-    mine = code_hash(ROOT)
 
     def build_of(u: str) -> str | None:
         try:
@@ -113,7 +113,7 @@ def boot_api() -> str:
     return "failed"
 
 
-BOOT = boot_api()
+BOOT = boot_api(code_hash(ROOT))
 init_session()
 load_assets()
 
