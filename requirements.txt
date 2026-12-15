@@ -14,5 +14,7 @@ psycopg[binary]==3.3.9
 psycopg-pool==3.3.3
 sqlalchemy==2.1.9
 alembic==1.20.1
+# GraphRAG 거울(Neo4j AuraDB) — NEO4J_URI 가 있을 때만 쓰인다
+neo4j==6.4.1
 streamlit==1.68.0
 pytest==9.2.0

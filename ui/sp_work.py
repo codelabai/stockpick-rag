@@ -264,8 +264,12 @@ def audit_page() -> None:
     ttl = f'{sto["ttl_sec"] // 60}분 무활동 시 만료' if sto.get("ttl_sec") else "만료 없음"
     html(f'''<div class="sp-gatebar ok">{icon("lock-open")}<div><b>audit:read 인가 완료 — 감사자 {esc(body["auditor"])}</b>
       <span>사용자별 전 기간 대화·세션·거절 수와 최근 질문 5개를 보여 줘요. 답변 본문은 감사 화면에도 노출하지 않고, 저장 전에 개인정보를 가립니다.</span></div></div>''')
+    idx_label = {"postgres": "PostgreSQL+pgvector", "file": "파일(기동 때 파싱·임베딩)"}.get(body.get("index_storage"), "-")
+    neo_label = "Neo4j 연결" if body.get("neo4j") == "neo4j" else "인메모리만(NEO4J_URI 미설정)"
     html(f'''<div class="mt-3 flex flex-wrap gap-1.5">{pill(ledger.get(sto.get("ledger"), "-"), "ok" if sto.get("durable") else "gold", "database")}
       {pill(f"대화 맥락: {ctx} · 최근 {sto.get('max_turns', 20)}턴 · {ttl}", "navy", "clock-rotate-left")}
+      {pill(f"지식 색인: {idx_label}", "ok" if body.get("index_storage") == "postgres" else "navy", "layer-group")}
+      {pill(f"GraphRAG: {neo_label}", "ok" if body.get("neo4j") == "neo4j" else "navy", "circle-nodes")}
       {pill(f"마이그레이션 {sto['revision']}", "navy", "code-branch") if sto.get("revision") else ""}</div>''')
     for note in sto.get("notes") or []:
         st.warning(note, icon=":material/warning:")

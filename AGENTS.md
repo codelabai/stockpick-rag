@@ -44,6 +44,7 @@ npm install && npm run build:css                                     # ui/*.py �
 - **LLM 오류를 화면에 그대로 쓰지 말 것** — httpx 예외 문자열에 요청 URL 이 들어가고, Gemini 키를 `params={"key": …}` 로 보내면 키가 화면에 노출된다(2026-12-15 라이브 사건). 키는 `x-goog-api-key` 헤더, 오류는 `llm.safe_error()`.
 - `gemini-2.5-flash` 는 2026-12 새 사용자에게 404. 기본값 `gemini-3.5-flash-lite`(`GEMINI_MODEL` 로 변경). 테스트는 `conftest.py` 가 키를 비워 모의 모드 고정 — 실제 키가 있으면 평가가 비결정적이 된다.
 - 대화 기록 = **대화 맥락**(Redis, 20턴·30분 TTL, 지울 수 있음) + **대화 원장**(PostgreSQL, 감사 기록, 지우지 않음). URL 이 없으면 각각 메모리.
+- 지식 색인도 같은 DATABASE_URL 에 둔다(pgvector — 리비전 0002). 지문이 같으면 부팅 때 파싱·임베딩을 건너뛰고 적재, 다르면 파일에서 만들고 쓰기 통과. 파생물이라 실패하면 파일 경로로 자동 전환. NEO4J_URI 가 있으면 그래프를 Neo4j 에 싣는 거울(검색은 인메모리만). 실제 AuraDB·Neon 연결은 **미검증** — pgserver 로 마이그레이션·왕복·재기동 적재는 검증함.
   `conftest.py` 가 REDIS_URL·DATABASE_URL 을 비운다 — 예전엔 REDIS_URL 을 안 비워서 pytest 가 운영 Redis 에 테스트 대화를 썼다. eval 도 database_url="".
 - Upstash 는 TLS 전용 — `redis://…upstash.io` 는 서버가 끊어 조용히 메모리로 떨어졌다(2026-12-15 발견) → config 가 `rediss://` 로 보정.
 - `alembic.ini` 는 ASCII 만 — Alembic 이 OS 인코딩(cp949)으로 읽어 한글 주석이면 UnicodeDecodeError. 설명은 `migrations/env.py` 에.

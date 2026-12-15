@@ -34,6 +34,8 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 class State:
     service: RagService | None = None
+    neo4j: str = "off"           # off | neo4j — GraphRAG 거울 연결 여부(기동 시점에 정해진다)
+    neo4j_driver = None
 
 
 state = State()
@@ -45,10 +47,26 @@ async def lifespan(app: FastAPI):
     # 색인과 대화 기록 저장소(DB 마이그레이션·Neon 콜드스타트 수 초)를 동시에 준비한다
     index, store = await asyncio.gather(KnowledgeIndex().build_async(), asyncio.to_thread(ConversationStore))
     state.service = RagService(index, store=store)
+    # GraphRAG 그래프를 Neo4j 에 싣는다(설정된 경우) — 검색은 인메모리만 쓰고, Neo4j 는 탐색·실습용 거울이다
+    state.neo4j = "off"
+    if settings.neo4j_uri:
+        from . import neo4jstore
+        driver = await asyncio.to_thread(neo4jstore.connect_neo4j, settings.neo4j_uri, settings.neo4j_username, settings.neo4j_password)
+        if driver is not None:
+            try:
+                await asyncio.to_thread(neo4jstore.sync_graph, driver, index.graph, index.fingerprint)
+                state.neo4j = "neo4j"
+                state.neo4j_driver = driver
+            except Exception as e:
+                log.warning(json.dumps({"event": "neo4j_sync_failed", "reason": type(e).__name__}, ensure_ascii=False))
+                driver.close()
     log.info(json.dumps({"event": "index_ready", "chunks": len(index.chunks), "storage": store.backend,
+                         "index_storage": index.storage, "neo4j": state.neo4j,
                          "ms": round((time.perf_counter() - t) * 1000)}, ensure_ascii=False))
     yield
     store.close()
+    if getattr(state, "neo4j_driver", None) is not None:
+        state.neo4j_driver.close()
 
 
 app = FastAPI(title="stockpick-rag API", version="1.0.0", lifespan=lifespan,
@@ -145,6 +163,7 @@ def health():
     return {"status": "ok" if s else "starting", "chunks": len(s.index.chunks) if s else 0,
             "model": s.llm.name if s else None, "memory": s.store.backend if s else None,
             "storage": s.store.storage() if s else None,  # DB 를 깨우지 않는다 — 기동 때 정한 상태만 보고
+            "index_storage": s.index.storage if s else None, "neo4j": state.neo4j,
             "embedder": s.index.embedder.name if s else None,
             "build": BUILD}
 
@@ -168,7 +187,8 @@ def audit_conversations(user: User = Depends(require({"audit:read"})), s: RagSer
     research:read 만 가진 토큰으로 오면 403 insufficient_scope 와 필요 scope 힌트를 돌려준다.
     클라이언트는 그 힌트로 더 넓은 scope 를 인가 서버에 요청(step-up)해 재시도할 수 있다.
     """
-    return {"auditor": user.username, "activity": s.store.all_activity(), "storage": s.store.storage()}
+    return {"auditor": user.username, "activity": s.store.all_activity(), "storage": s.store.storage(),
+            "index_storage": s.index.storage, "neo4j": state.neo4j}
 
 
 @app.get("/documents")

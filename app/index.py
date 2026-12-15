@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -61,6 +62,8 @@ class KnowledgeIndex:
         self.docs: dict[str, DocInfo] = {}
         self.bm25: BM25 | None = None
         self.graph = None  # KnowledgeGraph — build 후 채워진다
+        self.fingerprint = ""
+        self.storage = "file"  # file | postgres — 지식 색인을 어디서 적재했는가(health·화면 표시용)
 
     async def _load_doc(self, meta: dict) -> tuple[DocInfo, list[Chunk]]:
         path = self.data_dir / meta["path"]
@@ -84,14 +87,46 @@ class KnowledgeIndex:
         return info, chunks
 
     async def build_async(self) -> "KnowledgeIndex":
-        manifest = json.loads((self.data_dir / "manifest.json").read_text(encoding="utf-8"))
-        results = await asyncio.gather(*(self._load_doc(m) for m in manifest["documents"]))
-        self.docs, self.chunks = {}, []
-        for info, chunks in results:
-            self.docs[info.doc_id] = info
-            self.chunks.extend(chunks)
-        for c in self.chunks:
-            c.vector = self.embedder.embed(f"{c.title} {c.heading} {c.text}")
+        # DATABASE_URL 이 있으면 지식 색인을 Postgres(pgvector)와 나눈다 — 지문이 같으면 파싱·임베딩을 건너뛰고 적재한다.
+        # 파생물이라 연결·적재 어디서든 실패하면 파일에서 직접 만드는 기본 경로로 전환한다(검색 결과는 같다).
+        from . import pgindex
+        fp = await asyncio.to_thread(pgindex.fingerprint, self.data_dir, self.embedder, settings.chunk_max_chars)
+        self.fingerprint = fp
+        conn = None
+        if settings.database_url:
+            try:
+                conn = await asyncio.to_thread(pgindex.connect, settings.database_url, settings.db_schema)
+                if await asyncio.to_thread(pgindex.stored_fingerprint, conn, settings.db_schema) == fp:
+                    self.docs, self.chunks = await asyncio.to_thread(pgindex.load_index, conn, settings.db_schema)
+                    self.storage = "postgres"
+            except Exception as e:
+                logging.getLogger("stockpick").warning(
+                    json.dumps({"event": "pgindex_fallback", "reason": type(e).__name__}, ensure_ascii=False))
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                    conn = None
+        if not self.chunks:
+            manifest = json.loads((self.data_dir / "manifest.json").read_text(encoding="utf-8"))
+            results = await asyncio.gather(*(self._load_doc(m) for m in manifest["documents"]))
+            self.docs, self.chunks = {}, []
+            for info, chunks in results:
+                self.docs[info.doc_id] = info
+                self.chunks.extend(chunks)
+            for c in self.chunks:
+                c.vector = self.embedder.embed(f"{c.title} {c.heading} {c.text}")
+            self.storage = "file"
+            if conn is not None:  # 쓰기 통과 — 다음 기동·다른 인스턴스는 적재만 한다
+                try:
+                    await asyncio.to_thread(pgindex.save_index, conn, settings.db_schema, self, fp)
+                    self.storage = "postgres"
+                except Exception as e:
+                    logging.getLogger("stockpick").warning(
+                        json.dumps({"event": "pgindex_save_failed", "reason": type(e).__name__}, ensure_ascii=False))
+        if conn is not None:
+            conn.close()
         self.bm25 = BM25([f"{c.title} {c.heading} {c.text}" for c in self.chunks])
         from .graph import build_graph  # 순환 참조 방지를 위해 지연 import
         self.graph = build_graph(self.chunks)  # Day036~037: 벡터 인덱스와 같은 chunk_id 를 근거로 쓰는 그래프

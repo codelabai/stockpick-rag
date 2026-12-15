@@ -39,8 +39,12 @@ class Settings:
         m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.1-flash-lite,gemini-flash-lite-latest").split(",") if m.strip()))
     # 대화 기록 (Day015 Redis · Day014/020 PostgreSQL·Alembic) — 비어 있으면 프로세스 메모리
     redis_url: str = field(default_factory=_redis_url)                                    # 단기 대화 맥락(멀티턴)
-    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip())  # 영구 대화 원장(감사)
+    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip())  # 영구 대화 원장(감사) + 지식 색인(pgvector)
     db_schema: str = field(default_factory=lambda: os.getenv("DB_SCHEMA", "").strip() or "stockpick_rag")
+    # GraphRAG 그래프의 Neo4j(AuraDB) 거울 — 비어 있으면 인메모리만. 검색은 언제나 인메모리 그래프로 한다
+    neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", "").strip())
+    neo4j_username: str = field(default_factory=lambda: os.getenv("NEO4J_USERNAME", "neo4j").strip())
+    neo4j_password: str = field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", "").strip())
     history_ttl_sec: int = field(default_factory=lambda: _int_env("HISTORY_TTL_SEC", 1800))  # 무활동 시 대화 맥락 만료(0=만료 없음)
     rate_limit_per_min: int = 30
     chunk_max_chars: int = 220
