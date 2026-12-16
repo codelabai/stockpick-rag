@@ -19,7 +19,7 @@ npm install && npm run build:css                                     # ui/*.py �
   로컬 PostgreSQL 은 pgserver(venv 에만 설치, requirements 아님)로 — 띄운 파이썬 프로세스가 살아 있어야 하니 같은 프로세스에서 pytest.main() 을 부른다.
 - 마이그레이션: `.venv\Scripts\alembic upgrade head` (API 기동 시 자동). 테이블 변경은 `migrations/versions/` 새 리비전으로만.
 - 계정(비밀번호 demo1234): kim.pb(PB) · lee.analyst(애널리스트, 발간 전 초안) · park.comp(준법감시, audit:read step-up 가능).
-- 로그인: 아이디·비밀번호 폼(scope 를 비워 요청 → 인가 서버가 역할별 기본 scope). 시연 계정 목록은 `DEMO_LOGIN=1`(기본)일 때만, 연속 5회 실패 시 5분 잠금(`aserver.FAILS`), 계정별 솔트(`CREDENTIALS`), `audit:read` step-up 은 비밀번호 재입력 + 10분 토큰(만료되면 화면이 기본 토큰으로 복귀), 로그인 감사는 `state_dir/auth_audit.jsonl`(기본 data/state, 테스트는 임시 폴더).
+- 로그인: 아이디·비밀번호 폼(scope 를 비워 요청 → 인가 서버가 역할별 기본 scope). 시연 계정 목록은 `DEMO_LOGIN=1`(기본)일 때만 — 이때 폼은 시연 계정이 주인공이라 접힌 칸에 두고(로그인 실패 시 펼침), `DEMO_LOGIN=0` 이면 폼을 펼쳐 둔다. 연속 5회 실패 시 5분 잠금(`aserver.FAILS`), 계정별 솔트(`CREDENTIALS`), `audit:read` step-up 은 비밀번호 재입력 + 10분 토큰(만료되면 화면이 기본 토큰으로 복귀), 로그인 감사는 `state_dir/auth_audit.jsonl`(기본 data/state, 테스트는 임시 폴더).
 
 ## 화면 구조 (ui/)
 

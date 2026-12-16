@@ -61,6 +61,7 @@ button:disabled { opacity: .45; transform: none !important; box-shadow: none !im
 [data-testid="stWidgetLabel"] p { font-weight: 650; color: var(--ink); font-size: .84rem; }
 [data-testid="stForm"] { border: none; padding: 0; }
 .st-key-card-roster [data-testid="stForm"], .st-key-card-stepup [data-testid="stForm"] { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 8px; background: #fff; }
+.st-key-card-roster [data-testid="stExpander"] [data-testid="stForm"] { border: 0; padding: 0; background: transparent; }
 [data-testid="stExpander"] details { border-radius: 12px; border: 1px solid var(--line); background: #fff; }
 [data-testid="stExpander"] summary p { font-weight: 700; color: var(--navy); font-size: .86rem; }
 [data-testid="stAlert"] { border-radius: 12px; }
