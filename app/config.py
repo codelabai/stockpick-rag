@@ -43,7 +43,7 @@ class Settings:
     db_schema: str = field(default_factory=lambda: os.getenv("DB_SCHEMA", "").strip() or "stockpick_rag")
     # GraphRAG 그래프의 Neo4j(AuraDB) 거울 — 비어 있으면 인메모리만. 검색은 언제나 인메모리 그래프로 한다
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", "").strip())
-    neo4j_username: str = field(default_factory=lambda: os.getenv("NEO4J_USERNAME", "neo4j").strip())
+    neo4j_username: str = field(default_factory=lambda: (os.getenv("NEO4J_USERNAME") or os.getenv("NEO4J_USER") or "neo4j").strip())
     neo4j_password: str = field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", "").strip())
     # 공유 AuraDB 에서 이 프로젝트 그래프를 가리는 scope (무료 인스턴스는 DB 가 하나라 프로젝트별로 나눠 쓴다)
     neo4j_scope: str = field(default_factory=lambda: os.getenv("NEO4J_SCOPE", "stockpickrag").strip())
