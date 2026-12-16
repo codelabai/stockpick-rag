@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from sp_client import PERSONAS, do_login, go, ss
+from sp_client import DEMO, DEMO_PASSWORD, LOCK_HINT, PERSONAS, go, login as do_login, ss
 from sp_kit import IMG, avatar, cite_sup, esc, html, icon, pill, unsplash
 from sp_shell import footer
 
@@ -205,7 +205,7 @@ def login() -> None:
         c1, c2 = st.columns([1, 1.15], gap="large")
         with c1:
             steps = [("PKCE", "verifier 를 만들고 S256 challenge 만 인가 서버에 보내요"), ("인가 코드", "1회용 · 60초 · redirect_uri 정확히 일치"),
-                     ("access_token", "RS256 서명 · aud = 리서치 API · scope = research:read"), ("리소스 서버", "공개키(JWKS)로 검증 · 역할로 문서 권한 결정")]
+                     ("access_token", "RS256 서명 · aud = 리서치 API · scope = 역할별 기본(권한 상승 제외)"), ("리소스 서버", "공개키(JWKS)로 검증 · 역할로 문서 권한 결정")]
             st_html = "".join(f'<li><b>{esc(t)}</b><span>{esc(d)}</span></li>' for t, d in steps)
             html(f'''<div class="sp-gate" style="background-image:linear-gradient(160deg,rgba(7,15,34,.55),rgba(7,15,34,.95) 70%),url('{unsplash(IMG["gate"], 1000, 1300)}')">
               {pill("HANBIT SECURITIES · INTRANET", "gold", "building-columns")}
@@ -216,10 +216,11 @@ def login() -> None:
         with c2:
             with st.container(key="card-roster"):
                 html(f'''<div class="flex flex-wrap items-end justify-between gap-2"><div><p class="sp-eyebrow">Employee access</p>
-                  <h2 class="mt-1 font-display text-[1.45rem] font-black text-navy">직원 선택</h2>
-                  <p class="mt-1 text-[.84rem] text-sub">체험할 직원을 고르세요. 비밀번호는 모두 <code>demo1234</code> 예요.</p></div>
+                  <h2 class="mt-1 font-display text-[1.45rem] font-black text-navy">{"직원 선택" if DEMO else "직원 로그인"}</h2>
+                  <p class="mt-1 text-[.84rem] text-sub">{"체험할 직원을 고르세요 — 시연 모드라 바로 접속해요(비밀번호 <code>" + esc(DEMO_PASSWORD) + "</code>)." if DEMO
+                                                      else "사내 계정으로 로그인하세요. 역할마다 열람할 수 있는 자료가 달라요."}</p></div>
                   {pill("OAuth 2.1 + PKCE", "navy", "key")}</div>''')
-                for p in PERSONAS:
+                for p in PERSONAS if DEMO else []:
                     with st.container(key=f"acct-{p['username'].replace('.', '-')}", horizontal=True, vertical_alignment="center"):
                         can = "".join(f'<span class="sp-can">{icon("circle-check")}{esc(x)}</span>' for x in p["can"])
                         cannot = "".join(f'<span class="sp-cannot">{icon("lock")}{esc(x)}</span>' for x in p["cannot"])
@@ -227,17 +228,21 @@ def login() -> None:
                           <div class="flex flex-wrap items-center gap-2"><b class="text-[1.02rem] text-navy">{esc(p["name"])}</b>{pill(p["dept"] + " · " + p["title"], p["tone"])}</div>
                           <p class="mt-0.5 text-[.82rem] text-sub">{esc(p["line"])}</p><div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">{can}{cannot}</div></div></div>''')
                         if st.button("접속", key=f"in_{p['username']}", type="primary", icon=":material/login:"):
-                            ss.login_err = do_login(p["username"])
+                            ss.login_err = do_login(p["username"], DEMO_PASSWORD)
                             st.rerun()
-                with st.expander("직접 로그인 · 아이디와 비밀번호", icon=":material/key:"):
-                    with st.form("login"):
-                        u = st.text_input("아이디", "kim.pb")
-                        pw = st.text_input("비밀번호", "demo1234", type="password")
-                        if st.form_submit_button("로그인", type="primary"):
-                            ss.login_err = do_login(u.strip(), pw)
-                            st.rerun()
+                html(f'<p class="mt-2 text-[.86rem] font-bold text-navy">{icon("key", "mr-1.5")}계정으로 로그인 '
+                     '<span class="text-[.76rem] font-medium text-sub">· 아이디와 비밀번호</span></p>')
+                with st.form("login"):
+                    u = st.text_input("아이디", placeholder="kim.pb")
+                    pw = st.text_input("비밀번호", type="password")
+                    if st.form_submit_button("로그인", type="primary", width="stretch"):
+                        ss.login_err = do_login(u.strip(), pw)
+                        st.rerun()
                 if ss.login_err:
                     st.error(ss.login_err)
+                html(f'<p class="text-[.76rem] leading-5 text-sub">{icon("circle-info", "mr-1")}로그인 {LOCK_HINT} · '
+                     '준법 감사 같은 민감한 권한은 비밀번호를 다시 입력해야 10분간 열려요'
+                     + (' · 상용 화면에는 위 직원 목록이 없어요(DEMO_LOGIN=0)' if DEMO else '') + '</p>')
                 html('<p class="text-[.8rem] leading-5 text-muted">데모 방식: 운영에서는 브라우저가 인가 서버의 로그인 페이지로 이동해 화면이 비밀번호를 보지 못해요. '
                      'Streamlit Cloud 는 외부 포트가 하나뿐이라 화면 서버가 PKCE 흐름을 대신 수행합니다.</p>')
     footer()

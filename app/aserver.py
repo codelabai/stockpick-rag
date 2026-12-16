@@ -14,12 +14,17 @@ OAuth 2.1 핵심 규칙(커리큘럼 mini_as 와 동일):
 실제 운영에서는 브라우저가 인가 서버의 로그인 페이지로 리다이렉트되고 클라이언트는 비밀번호를 볼 수 없다.
 Streamlit Cloud 처럼 외부에 포트가 하나만 열리는 환경에서는 브라우저가 인가 서버에 닿을 수 없어
 클라이언트 백엔드가 사용자 에이전트 역할을 겸한다.
+
+로그인 보호(Day010 제한 · Day016 step-up): 비밀번호는 계정마다 다른 솔트로 해시하고(PBKDF2), 연속 실패가 쌓이면 아이디를
+잠근다(429 + Retry-After). 권한 상승 scope 가 든 토큰은 비밀번호를 다시 입력해야 받고 10분만 유효하다.
+로그인 성공·실패·잠금·권한 상승은 감사 기록(authlog)에 남긴다.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
 import secrets
+import threading
 import time
 from urllib.parse import urlencode
 
@@ -28,7 +33,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI, Form, HTTPException
 from fastapi.responses import RedirectResponse
 
-from . import pkce
+from . import authlog, pkce
 from .buildsig import code_hash
 from .config import settings
 
@@ -52,6 +57,8 @@ ROLE_SCOPES = {
 
 CODE_TTL = 60
 TOKEN_TTL = 7200
+STEPUP_TTL = 600
+STEP_UP = {"audit:read"}  # 로그인 때는 받지 않고 필요할 때 다시 요청(Day016) — 비밀번호 재입력 + 10분짜리 토큰
 
 PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 PUBLIC_KEY = PRIVATE_KEY.public_key()
@@ -60,30 +67,60 @@ KID = "key-1"
 app = FastAPI(title="stockpick-rag Authorization Server")
 CODES: dict[str, dict] = {}  # code → 발급 정보. 운영에서는 Redis/DB 에 둔다(1회용·만료 관리)
 
-_SALT = b"stockpick-demo-salt"
 
 
-def hash_pw(pw: str) -> str:
-    return hashlib.pbkdf2_hmac("sha256", pw.encode(), _SALT, 100_000).hex()
+def hash_pw(pw: str, salt: bytes) -> str:
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 200_000).hex()
 
 
-# 시연용 계정(비밀번호는 모두 demo1234). 계정 원장은 인가 서버만 가진다 — 리소스 서버는 토큰만 믿는다.
+# 시연용 계정(비밀번호는 DEMO_PASSWORD, 기본 demo1234). 계정 원장은 인가 서버만 가진다 — 리소스 서버는 토큰만 믿는다.
 USERS = {
-    "kim.pb": {"name": "김모란", "role": "pb", "dept": "강남PB센터", "pw": hash_pw("demo1234")},
-    "lee.analyst": {"name": "이오리", "role": "analyst", "dept": "리서치센터", "pw": hash_pw("demo1234")},
-    "park.comp": {"name": "박미금", "role": "compliance", "dept": "준법감시팀", "pw": hash_pw("demo1234")},
+    "kim.pb": {"name": "김모란", "role": "pb", "dept": "강남PB센터"},
+    "lee.analyst": {"name": "이오리", "role": "analyst", "dept": "리서치센터"},
+    "park.comp": {"name": "박미금", "role": "compliance", "dept": "준법감시팀"},
 }
 
 
+def _credential(pw: str) -> tuple[bytes, str]:
+    salt = secrets.token_bytes(16)          # 계정마다 다른 솔트 — 같은 비밀번호라도 해시가 다르다
+    return salt, hash_pw(pw, salt)
+
+
+CREDENTIALS = {u: _credential(settings.demo_password) for u in USERS}
+_DUMMY = _credential(secrets.token_hex(8))  # 없는 아이디도 같은 시간 동안 해시해 아이디 존재 여부가 응답 시간으로 새지 않게
+
+
 def authenticate(username: str, password: str) -> dict | None:
-    rec = USERS.get(username)
-    if rec and hmac.compare_digest(rec["pw"], hash_pw(password)):
-        return {"username": username, **{k: v for k, v in rec.items() if k != "pw"}}
+    salt, want = CREDENTIALS.get(username, _DUMMY)
+    if hmac.compare_digest(want, hash_pw(password, salt)) and username in USERS:
+        return {"username": username, **USERS[username]}
     return None
 
 
-def oauth_error(error: str, desc: str, status: int = 400):
-    raise HTTPException(status, {"error": error, "error_description": desc})
+# ---------------------------------------------------------------- 로그인 보호
+FAILS: dict[str, dict] = {}                 # 아이디 → {"n": 연속 실패, "until": 잠금 해제 시각}. 운영에서는 Redis 처럼 공유 저장소에
+_FAIL_LOCK = threading.Lock()
+
+
+def locked_for(username: str) -> int:
+    """잠겨 있으면 남은 초, 아니면 0."""
+    rec = FAILS.get(username)
+    return max(0, int(rec["until"] - time.time()) + 1) if rec and rec.get("until", 0) > time.time() else 0
+
+
+def record_failure(username: str) -> int:
+    """실패를 세고, 한도에 닿으면 잠근다. 잠금 초를 돌려준다(아니면 0)."""
+    with _FAIL_LOCK:
+        rec = FAILS.setdefault(username, {"n": 0, "until": 0.0})
+        rec["n"] += 1
+        if rec["n"] >= settings.login_max_fails:
+            rec["n"], rec["until"] = 0, time.time() + settings.login_lock_sec
+            return settings.login_lock_sec
+    return 0
+
+
+def oauth_error(error: str, desc: str, status: int = 400, headers: dict | None = None):
+    raise HTTPException(status, {"error": error, "error_description": desc}, headers=headers)
 
 
 @app.get("/.well-known/oauth-authorization-server")
@@ -97,7 +134,7 @@ def metadata() -> dict:
 @app.post("/authorize")
 def authorize(response_type: str = Form(), client_id: str = Form(), redirect_uri: str = Form(),
               code_challenge: str = Form(), state: str = Form(), username: str = Form(), password: str = Form(),
-              code_challenge_method: str = Form("S256"), scope: str = Form("research:read"),
+              code_challenge_method: str = Form("S256"), scope: str = Form(""),
               resource: str = Form("")):
     """인가 코드 발급. 성공하면 302 로 redirect_uri 에 코드를 싣고 돌려보낸다(스펙 그대로).
 
@@ -115,24 +152,35 @@ def authorize(response_type: str = Form(), client_id: str = Form(), redirect_uri
         oauth_error("invalid_request", "PKCE 는 S256 만 허용")
     if resource and resource != RESOURCE:
         oauth_error("invalid_target", f"등록되지 않은 리소스: {resource}")  # RFC 8707 invalid_target
+    wait = locked_for(username)
+    if wait:                                  # 잠긴 동안은 비밀번호를 확인하지도 않는다
+        authlog.record("login_locked", username)
+        oauth_error("access_denied", f"로그인 실패가 반복돼 잠겼습니다. {(wait + 59) // 60}분 뒤에 다시 시도하세요", 429, {"Retry-After": str(wait)})
     user = authenticate(username, password)
     if not user:
+        lock = record_failure(username)
+        authlog.record("login_failed", username, locked=bool(lock))
+        if lock:
+            oauth_error("access_denied", f"로그인 {settings.login_max_fails}회 실패로 {lock // 60}분간 잠겼습니다", 429, {"Retry-After": str(lock)})
         oauth_error("access_denied", "아이디 또는 비밀번호가 올바르지 않습니다", 401)
+    FAILS.pop(username, None)
     allowed = ROLE_SCOPES[user["role"]] & client["scopes"]
-    requested = set(scope.split())
+    requested = set(scope.split()) or (allowed - STEP_UP)   # scope 를 비우면 역할별 기본 로그인 scope(권한 상승 scope 제외)
     if not requested <= allowed:
         oauth_error("invalid_scope", f"허용되지 않은 scope 요청: {' '.join(sorted(requested - allowed))}")
+    stepped = sorted(requested & STEP_UP)
+    authlog.record("step_up" if stepped else "login", username, **({"scope": " ".join(stepped)} if stepped else {}))
     code = secrets.token_urlsafe(24)
     CODES[code] = {"client_id": client_id, "redirect_uri": redirect_uri, "challenge": code_challenge,
                    "scope": " ".join(sorted(requested)), "user": user, "exp": time.time() + CODE_TTL}
     return RedirectResponse(f"{redirect_uri}?{urlencode({'code': code, 'state': state})}", status_code=302)
 
 
-def issue_token(user: dict, client_id: str, scope: str, resource: str = RESOURCE) -> str:
+def issue_token(user: dict, client_id: str, scope: str, resource: str = RESOURCE, ttl: int = TOKEN_TTL) -> str:
     now = int(time.time())
     claims = {"iss": ISSUER, "sub": user["username"], "name": user["name"], "role": user["role"],
               "dept": user["dept"], "client_id": client_id, "scope": scope, "aud": resource,
-              "iat": now, "exp": now + TOKEN_TTL, "jti": secrets.token_hex(8)}
+              "iat": now, "exp": now + ttl, "jti": secrets.token_hex(8)}
     return jwt.encode(claims, PRIVATE_KEY, algorithm="RS256", headers={"kid": KID})
 
 
@@ -150,8 +198,9 @@ def token(grant_type: str = Form(), code: str = Form(), redirect_uri: str = Form
         oauth_error("invalid_grant", "client_id 또는 redirect_uri 불일치")
     if not pkce.verify(code_verifier, info["challenge"]):
         oauth_error("invalid_grant", "PKCE 검증 실패 — 코드를 가로챘어도 verifier 없이는 토큰을 받을 수 없다")
-    access = issue_token(info["user"], client_id, info["scope"])
-    return {"access_token": access, "token_type": "Bearer", "expires_in": TOKEN_TTL, "scope": info["scope"]}
+    ttl = STEPUP_TTL if set(info["scope"].split()) & STEP_UP else TOKEN_TTL   # 권한 상승 토큰은 짧게
+    access = issue_token(info["user"], client_id, info["scope"], ttl=ttl)
+    return {"access_token": access, "token_type": "Bearer", "expires_in": ttl, "scope": info["scope"]}
 
 
 @app.get("/jwks.json")

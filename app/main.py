@@ -19,6 +19,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from . import authlog
 from .auth import ROLE_LABEL, TokenError, User, verify
 from .buildsig import code_hash
 from .config import ROOT, settings
@@ -188,7 +189,8 @@ def audit_conversations(user: User = Depends(require({"audit:read"})), s: RagSer
     클라이언트는 그 힌트로 더 넓은 scope 를 인가 서버에 요청(step-up)해 재시도할 수 있다.
     """
     return {"auditor": user.username, "activity": s.store.all_activity(), "storage": s.store.storage(),
-            "index_storage": s.index.storage, "neo4j": state.neo4j}
+            "index_storage": s.index.storage, "neo4j": state.neo4j,
+            "auth": authlog.recent()}  # 로그인·권한 상승 기록(인가 서버가 남긴 파일)
 
 
 @app.get("/documents")

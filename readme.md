@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.166-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![OAuth2.1](https://img.shields.io/badge/Auth-OAuth%202.1%2BPKCE-000000?style=flat-square&logo=auth0&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-76%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-81%20passed-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 ![Golden](https://img.shields.io/badge/골든셋-25%2F25-F5B942?style=flat-square)
 ![Leak](https://img.shields.io/badge/정보%20유출-0건-2ED3A0?style=flat-square)
 
@@ -67,11 +67,13 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 
 | 골든셋 통과 | Faithfulness | 거부 정확도 | 정보 유출 | 응답 시간 p95 | 테스트 |
 |---|---|---|---|---|---|
-| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **76 passed** |
+| **30 / 30** | **0.88 (게이트 통과)** | **1.0** | **0건** | **12ms** | **81 passed** |
 
 ---
 
 ## 2. 데모
+
+로그인은 아이디·비밀번호(OAuth 2.1 인가 코드 + PKCE)입니다. 시연 모드(기본, `DEMO_LOGIN=1`)에서는 로그인 화면의 직원 카드 3장으로 바로 들어갈 수 있고, `DEMO_LOGIN=0` 이면 로그인 폼만 보입니다. 연속 5회 실패하면 5분 잠기고, `audit:read` 권한 상승은 비밀번호를 다시 입력해야 10분간 열립니다.
 
 ### 같은 질문, 다른 권한
 
@@ -112,7 +114,7 @@ LG CNS AI캠퍼스 「MCP 기반 Agentic AI」 **RAG 프로젝트** (Day044~055,
 | **이오리** | 데이터 엔지니어 | 문서 제작·인입 파이프라인 | MD·XLSX·HTML 파서, 문단 권한 주석(`<!-- acl -->`), 개인정보 4종 마스킹, 비동기 병렬 색인 | `data/` `app/parsers.py` `app/masking.py` `app/chunking.py` `app/index.py` |
 | **박미금** | 검색 엔지니어 | 검색 품질·권한 | 한국어 토큰화(조사 제거 + 2-gram), BM25 직접 구현, RRF 융합, 리랭커, 검색 전 권한 필터 | `app/textutil.py` `app/embedding.py` `app/bm25.py` `app/retriever.py` |
 | **홍기흥** | 백엔드 엔지니어 | API·인증·LLM | OAuth 2.1 인가 서버·리소스 서버 분리, PKCE·JWKS 검증, PRM·scope challenge, SSE 스트리밍, 구조화 로그, LLM 장애 대체 | `app/main.py` `app/auth.py` `app/llm.py` `app/memory.py` `Dockerfile` |
-| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI(랜딩·접속·작업 화면 5개), 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 84개 수집 | `ui/` `eval/` `tests/` |
+| **최강남** | 프론트엔드 · QA | 화면·평가·테스트 | 리서치 데스크 UI(랜딩·접속·작업 화면 5개), 골든셋 30문항, Ragas 4지표·품질 게이트, 유출 점검, pytest 89개 수집 | `ui/` `eval/` `tests/` |
 
 일정 (Day044~055):
 
@@ -289,17 +291,17 @@ sequenceDiagram
 | 검색 | 코드 검색, 리랭킹, 권한 필터(골든셋 전체), 감사자 권한, 그래프 검색 채널 | 5 | `test_search.py` |
 | 그래프 | 엔티티·관계 추출, 스키마 검증, 정규화, 인용 해석 | 5 | `test_graph.py` |
 | API | **인증 실패 6종**, 입력 검증, 역할별 문서 수, SSE 순서, Rate limit, 기록, **step-up·PRM 발견 체인** | 8 | `test_api.py` |
-| OAuth | PKCE 전체 플로우, 코드 1회용, verifier 불일치, redirect_uri 정확히 일치, 역할 scope 상한, invalid_target, aud 바인딩, insufficient_scope | 9 | `test_oauth.py` |
+| OAuth | PKCE 전체 플로우, 코드 1회용, verifier 불일치, redirect_uri 정확히 일치, 역할 scope 상한, invalid_target, aud 바인딩, insufficient_scope, 로그인 잠금·실패 횟수 초기화·계정별 솔트·기본 scope·step-up 10분 토큰과 감사 기록 | 14 | `test_oauth.py` |
 | 저장소 | 맥락·원장 계약(지워도 감사 기록 유지·세션 분리·개인정보 가림), 20턴 자르기, 30분 TTL, 연결 실패 대체, Upstash TLS, 감사 API | 7 (+6) | `test_storage.py` |
 | 지식 색인 DB | 원천 지문 결정성, PostgreSQL/pgvector 왕복, 재기동 시 저장 색인 재사용, Neo4j 연결 실패 대체·scope 동기화 | 7 (+2) | `test_pgindex.py` |
 | 품질 | 골든셋 30 + 유출 점검 6 + 개인정보 원문 검사 | 1 | `test_eval.py` |
 
 `(+8)`은 실제 PostgreSQL·Redis 가 있어야 도는 테스트입니다(재시작 후 유지·마이그레이션 재실행·멱등 기록·세션 만료·pgvector 색인 왕복 2개·Redis TTL·둘 다 사용).
 `TEST_DATABASE_URL` · `TEST_REDIS_URL` 을 주면 임시 스키마(`sr_test_…`)·키 접두어를 만들어 돌고 끝나면 지웁니다.
-이 PC에서는 pgserver PostgreSQL 16으로 **82 passed · 2 skipped**를 확인했습니다. 대화 원장·맥락은 앞선 작업에서 운영 Neon(PostgreSQL 18, 풀러)·Upstash 왕복을 확인했고, 새 pgvector 색인과 Neo4j 거울의 실제 Neon·AuraDB 연결은 아직 미검증입니다.
+이 PC에서는 pgserver PostgreSQL 16으로 **87 passed · 2 skipped**를 확인했습니다. 대화 원장·맥락은 앞선 작업에서 운영 Neon(PostgreSQL 18, 풀러)·Upstash 왕복을 확인했고, 새 pgvector 색인과 Neo4j 거울의 실제 Neon·AuraDB 연결은 아직 미검증입니다.
 
 ```bash
-.venv\Scripts\python -m pytest -q        # 76 passed, 8 skipped in ~21s (skip = 실제 DB·Redis 테스트)
+.venv\Scripts\python -m pytest -q        # 81 passed, 8 skipped in ~21s (skip = 실제 DB·Redis 테스트)
 .venv\Scripts\python -m eval.run_eval    # eval/report.md · report.json
 ```
 
@@ -347,6 +349,8 @@ sequenceDiagram
 | LLM10 무제한 소비 | 사용자별 1분 30회 제한 | `test_rate_limit` |
 | 인증 우회·토큰 무단 전달 | PKCE(코드 가로채기 차단), aud 바인딩(RFC 8707), redirect_uri 정확히 일치, 코드 1회용 | 인증 실패 6종 + OAuth 플로우 테스트 8종 |
 | 비밀 값 노출 | `.env` 분리, `.gitignore` 등록 | 저장소에 키 없음 |
+| 무차별 대입·계정 탈취 | 계정별 솔트 PBKDF2, 연속 5회 실패 시 5분 잠금(429 + Retry-After), 없는 아이디도 같은 시간 해시 | `test_lockout_after_repeated_failures` |
+| 열어 둔 화면에서 민감 권한 사용 | `audit:read` 권한 상승은 비밀번호 재입력 + 10분 토큰, 로그인·실패·잠금·권한 상승 감사 기록 | `test_step_up_token_is_short_lived_and_audited` |
 
 ---
 
@@ -439,7 +443,7 @@ stockpick-rag/
 ├─ ui/               Streamlit 화면: app(부팅·라우터) · sp_client · sp_kit · sp_shell · sp_public · sp_work
 │                    + theme.css · tailwind.css(npm run build:css 로 생성·커밋) · assets(로고·파비콘)   (최강남)
 ├─ eval/             골든셋 30 · ragas_lite 4지표 · 품질 게이트   (최강남)
-├─ tests/            pytest 84개 수집                                  (최강남)
+├─ tests/            pytest 89개 수집                                  (최강남)
 ├─ data/             가상 문서 10종(HWPX·스캔 포함) + manifest    (이오리)
 ├─ docs/             단계별 문서 + 화면 캡처
 ├─ streamlit_app.py  Streamlit Cloud 배포용 진입점                (홍기흥)
@@ -461,6 +465,7 @@ stockpick-rag/
 | Docker 미검증 | 작성 PC에 Docker 없음 (Redis·PostgreSQL 은 Upstash·Neon·로컬 PostgreSQL 로 검증) | Docker 환경에서 compose 검증 |
 | 대화 원장 보존 기간·암호화 정책 없음 | 데모 데이터라 무기한 보존, 평문 | 보존 주기 배치 삭제·열 단위 암호화·접근 감사 (운영 규정에 맞춰) |
 | 프롬프트 인젝션 방어 없음 | 사내 문서만 써서 위험은 낮음 | 외부 데이터가 들어오는 최종 프로젝트에서 방어 (Day087~088) |
+| 로그인은 과정 범위(Day009~017)까지 | 2단계 인증·사내 SSO·접속기록 보관 기준 미구현, 잠금 상태는 프로세스 메모리 | `docs/06` '상용 전환 체크리스트 — 로그인·접근 통제' 순서로 사내 IdP(OIDC)·MFA·공유 잠금 저장소 |
 
 ### 최종 프로젝트(stockpick)로 확장
 

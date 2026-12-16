@@ -53,6 +53,11 @@ class Settings:
     top_k: int = 4
     min_evidence: float = 0.30
     as_url: str = field(default_factory=lambda: os.getenv("AS_URL", "http://127.0.0.1:8001"))  # 인가 서버
+    # 로그인 보호(Day010 제한 · Day016 step-up) — 연속 실패가 이만큼이면 그 아이디를 잠근다. 시연 비밀번호는 환경 변수로 바꾼다.
+    login_max_fails: int = field(default_factory=lambda: _int_env("LOGIN_MAX_FAILS", 5))
+    login_lock_sec: int = field(default_factory=lambda: _int_env("LOGIN_LOCK_SEC", 300))
+    demo_password: str = field(default_factory=lambda: os.getenv("DEMO_PASSWORD", "demo1234"))
+    state_dir: Path = field(default_factory=lambda: Path(os.getenv("STATE_DIR") or ROOT / "data" / "state"))  # 로그인 감사 기록(git 무시)
     resource_uri: str = field(default_factory=lambda: os.getenv("RESOURCE_URI", "https://stockpick-rag.local/api"))
 
 

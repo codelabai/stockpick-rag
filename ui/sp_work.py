@@ -7,7 +7,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from sp_client import QUICK, api, clear_history, get, go, persona, report, ss, step_up, stream_chat
+from sp_client import DEMO, DEMO_PASSWORD, QUICK, api, clear_history, get, go, persona, report, ss, step_up, stream_chat
 from sp_kit import ASSETS, CAT, answer_html, avatar, cat_badge, esc, fmt_chip, html, icon, pill, refusal_html, sources_html
 from sp_shell import flash, footer, page_head
 
@@ -247,12 +247,16 @@ def audit_page() -> None:
             html(f'''<div class="flex items-start gap-4"><span class="sp-403">403</span><div class="min-w-0">
               <p class="text-[1.05rem] font-extrabold text-navy">권한 부족 — insufficient_scope</p>
               <p class="mt-1 text-[.86rem] leading-6 text-sub">{esc(detail.get("error_description", "추가 scope 가 필요합니다"))}. 리소스 서버가 필요한 scope 를 힌트로 돌려줬어요.
-              이 힌트로 인가 서버에 더 넓은 scope 를 다시 요청합니다(step-up). 역할의 scope 상한을 넘으면 인가 서버가 거절해요.</p>
+              비밀번호를 다시 입력하면 이 힌트로 인가 서버에 더 넓은 scope 를 요청합니다(step-up, 10분 유효). 역할의 scope 상한을 넘으면 인가 서버가 거절해요.</p>
               <code class="sp-www">WWW-Authenticate: {esc(www)}</code></div></div>''')
             if ss.audit_err:
                 st.error(ss.audit_err)
-            if st.button(f"{extra} 권한 다시 인가받기 (step-up)", key="stepup", type="primary", icon=":material/lock_open:"):
-                step_up(need)
+            with st.form("stepup"):
+                pw = st.text_input(f"비밀번호 다시 입력 — {extra} 권한 상승(10분 유효)", type="password",
+                                   placeholder=f"시연 모드 비밀번호 {DEMO_PASSWORD}" if DEMO else "")
+                sent = st.form_submit_button(f"{extra} 권한 다시 인가받기 (step-up)", type="primary", icon=":material/lock_open:")
+            if sent:
+                step_up(need, pw)
         return
     if r.status_code != 200:
         st.error(f"감사 로그를 불러오지 못했어요 ({r.status_code}) — {r.text[:200]}")
@@ -273,6 +277,7 @@ def audit_page() -> None:
       {pill(f"마이그레이션 {sto['revision']}", "navy", "code-branch") if sto.get("revision") else ""}</div>''')
     for note in sto.get("notes") or []:
         st.warning(note, icon=":material/warning:")
+    auth_table(body.get("auth", []))
     if not act:
         html(f'<div class="sp-empty mt-4">{icon("inbox")} 아직 기록된 대화가 없어요. 다른 직원 계정으로 질문해 본 뒤 다시 열어 보세요.</div>')
         return
@@ -283,6 +288,22 @@ def audit_page() -> None:
         <td><div class="flex flex-wrap gap-1">{"".join(f'<span class="sp-qchip">{esc(q)}</span>' for q in a["recent_questions"])}</div></td></tr>''' for a in act)
     html(f'''<div class="sp-card mt-4 p-0"><div class="sp-xscroll"><table class="sp-tbl"><thead><tr><th>사용자</th><th>질문</th><th>세션</th><th>거절</th><th>가린 개인정보</th>
       <th>마지막 활동 (KST)</th><th>최근 질문</th></tr></thead><tbody>{rows}</tbody></table></div></div>''')
+
+
+AUTH_EVENT = {"login": ("로그인", "ok"), "step_up": ("권한 상승", "violet"), "login_failed": ("실패", "gold"), "login_locked": ("잠금 중 시도", "up")}
+
+
+def auth_table(rows: list[dict]) -> None:
+    """인가 서버가 남긴 로그인·권한 상승 기록(비밀번호·토큰은 남기지 않는다)."""
+    if not rows:
+        return
+    body = "".join(f'<tr><td class="mono">{esc(x["ts"])}</td><td><b class="text-navy">{esc(x["user"])}</b></td>'
+                   f'<td>{pill(*AUTH_EVENT.get(x["event"], (x["event"], "gray")))}</td>'
+                   f'<td>{esc(x.get("scope", ""))}{pill("이번 실패로 잠김", "up") if x.get("locked") else ""}</td></tr>' for x in rows[:60])
+    html(f'''<p class="mt-5 text-[.9rem] font-extrabold text-navy">{icon("key", "mr-1.5 text-gold")}로그인 · 권한 상승 기록
+      <span class="text-[.76rem] font-medium text-sub">· 인가 서버</span></p>
+      <div class="sp-card mt-2 p-0"><div class="sp-xscroll"><table class="sp-tbl compact"><thead><tr><th>시각</th><th>아이디</th><th>이벤트</th><th>내용</th></tr></thead>
+      <tbody>{body}</tbody></table></div></div>''')
 
 
 KST = dt.timezone(dt.timedelta(hours=9), "KST")

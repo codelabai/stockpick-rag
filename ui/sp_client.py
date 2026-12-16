@@ -16,6 +16,10 @@ REDIRECT_URI = "http://localhost:8501/callback"       # 인가 서버에 등록�
 CLIENT_ID = "stockpick-ui"
 RESOURCE = os.getenv("RESOURCE_URI", "https://stockpick-rag.local/api")
 BASE_SCOPE = "research:read"
+# 시연 모드: 켜면 접속 화면에 시연 계정(직원 카드) 목록이 보인다. 상용 구조를 보려면 DEMO_LOGIN=0 — 아이디·비밀번호 폼만 남는다
+DEMO = os.getenv("DEMO_LOGIN", "1") != "0"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo1234")
+LOCK_HINT = "5회 연속 실패 시 5분 잠금"
 ROLE_LABEL = {"pb": "PB(자산관리)", "analyst": "리서치 애널리스트", "compliance": "준법감시"}
 
 PERSONAS = [
@@ -59,7 +63,7 @@ ss = st.session_state
 def init_session() -> None:
     """매 실행 맨 앞에서 부른다 — 모듈은 프로세스당 한 번만 import 되므로 import 시점에 채우면 두 번째 세션부터 비어 있다."""
     for k, v in {"page": "landing", "token": None, "user": None, "oauth": None, "messages": [], "trace": None,
-                 "pending": None, "flash": None, "scroll_top": False, "login_err": None, "audit_err": None}.items():
+                 "pending": None, "flash": None, "scroll_top": False, "login_err": None, "audit_err": None, "base": None}.items():
         ss.setdefault(k, v)
 
 
@@ -69,8 +73,21 @@ def go(page: str) -> None:
 
 
 def api(method: str, path: str, **kw) -> httpx.Response:
+    """Bearer 토큰을 붙여 API 를 부른다. 권한 상승 토큰(10분)이 끝나 401 이 오면 로그인 때 받은 기본 토큰으로 돌아가 한 번 더 부르고,
+    기본 토큰까지 만료됐으면 접속 화면으로 돌아간다."""
     headers = {"Authorization": f"Bearer {ss.token}"} if ss.token else {}
-    return httpx.request(method, f"{API}{path}", headers=headers, timeout=30, **kw)
+    r = httpx.request(method, f"{API}{path}", headers=headers, timeout=30, **kw)
+    if r.status_code == 401 and ss.token and ss.base:
+        ss.token, ss.oauth, ss.user = ss.base
+        ss.base = None
+        st.toast("권한 상승(10분)이 끝나 기본 권한으로 돌아왔어요", icon=":material/lock_clock:")
+        return api(method, path, **kw)
+    if r.status_code == 401 and ss.token:
+        ss.login_err = "접속이 만료됐어요. 다시 로그인해 주세요."
+        ss.token = ss.user = ss.oauth = None
+        _reset_session()
+        go("login")
+    return r
 
 
 def get(path: str, default=None):
@@ -93,7 +110,7 @@ def health() -> dict:
 
 
 # ---------------------------------------------------------------- OAuth 2.1 + PKCE
-def oauth_login(username: str, password: str, scope: str = BASE_SCOPE) -> dict:
+def oauth_login(username: str, password: str, scope: str = "") -> dict:
     """인가 코드 + PKCE 흐름 (Day009). 단계마다 기록해 화면에 보여 준다.
 
     데모 단순화: 운영에서는 브라우저가 인가 서버의 로그인 페이지로 이동하고 클라이언트는 비밀번호를 볼 수 없다.
@@ -134,11 +151,14 @@ def oauth_login(username: str, password: str, scope: str = BASE_SCOPE) -> dict:
 
 
 def _reset_session() -> None:
-    ss.messages, ss.trace, ss.pending, ss.audit_err = [], None, None, None
+    ss.messages, ss.trace, ss.pending, ss.audit_err, ss.base = [], None, None, None, None
 
 
-def do_login(username: str, password: str = "demo1234") -> str | None:
-    """성공하면 리서치 챗으로 이동(rerun), 실패하면 오류 문구를 돌려준다."""
+def login(username: str, password: str) -> str | None:
+    """로그인: scope 를 비워 인가받으면 인가 서버가 역할별 기본 로그인 scope 를 준다(화면이 사용자의 역할을 미리 알 필요가 없다).
+    시연 직원 카드의 접속 버튼도 시연 비밀번호로 이 경로를 그대로 탄다. 성공하면 리서치 챗으로 이동(rerun), 실패하면 오류 문구."""
+    if not username or not password:
+        return "아이디와 비밀번호를 입력하세요"
     try:
         res = oauth_login(username, password)
     except httpx.HTTPError:
@@ -153,13 +173,15 @@ def do_login(username: str, password: str = "demo1234") -> str | None:
     return None
 
 
-def step_up(scope_needed: str) -> None:
-    """403 insufficient_scope 힌트로 더 넓은 scope 를 다시 인가받는다(Day016). 역할 상한 밖이면 인가 서버가 거절한다."""
+def step_up(scope_needed: str, password: str) -> None:
+    """권한 상승(Day016): 비밀번호를 다시 입력받아 403 힌트의 scope 를 더한 토큰을 새로 받는다. 이 토큰은 10분만 유효하다.
+    로그인해 둔 화면을 다른 사람이 쓰더라도 민감 권한은 받지 못한다. 역할 상한 밖이면 인가 서버가 거절한다."""
     try:
-        res = oauth_login(ss.user["username"], "demo1234", " ".join(sorted(set(scope_needed.split()) | {BASE_SCOPE})))
+        res = oauth_login(ss.user["username"], password, " ".join(sorted(set(scope_needed.split()) | set(ss.user["scope"].split()))))
     except (PermissionError, httpx.HTTPError) as e:
-        ss.audit_err = f"인가 서버가 거절했어요 — {e}. ({ss.user['role_label']} 역할의 scope 상한 밖이에요)"
+        ss.audit_err = f"권한 상승 실패 — {e}"
         st.rerun()
+    ss.base = ss.base or (ss.token, ss.oauth, ss.user)   # 10분이 지나면 이 기본 토큰으로 돌아간다
     ss.token, ss.oauth, ss.audit_err = res["token"], res["steps"], None
     ss.user = {**ss.user, "scope": res["user"]["scope"]}
     st.rerun()

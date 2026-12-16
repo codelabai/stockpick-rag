@@ -71,6 +71,7 @@ def test_stepup_audit_endpoint(client, login):
     r = client.get("/audit/conversations", headers=login("park.comp"))
     assert r.status_code == 200
     assert any(a["user"] == "park.comp" for a in r.json()["activity"])
+    assert isinstance(r.json()["auth"], list)   # 인가 서버가 남긴 로그인·권한 상승 기록도 함께 본다
 
 
 def test_prm_discovery_chain(client):
