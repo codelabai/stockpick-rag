@@ -1,14 +1,14 @@
 # stockpick-rag 품질 평가 리포트
 
-- 생성: 2026-12-15T11:30:58 / 모델: gemini-3.5-flash-lite / 임베딩: hash-768 (mock)
+- 생성: 2026-12-15T12:58:16 / 모델: gemini-3.5-flash-lite / 임베딩: hash-768 (mock)
 - 골든셋 30문항 중 **29문항 통과**
 
 ## 핵심 지표
 
 | 지표 | 값 | 목표 | 게이트 |
 |---|---|---|---|
-| Faithfulness (근거 충실도) | 1.0 | 0.85 이상 | 통과 |
-| Answer relevancy (답변 관련성) | 0.727 | 0.85 이상 | 미달 |
+| Faithfulness (근거 충실도) | 0.96 | 0.85 이상 | 통과 |
+| Answer relevancy (답변 관련성) | 0.722 | 0.85 이상 | 미달 |
 | Context precision (근거 정밀도) | 1.0 | 0.85 이상 | 통과 |
 | Context recall (근거 재현율) | 0.947 | 0.85 이상 | 통과 |
 | **품질 게이트 (Day043)** | | | **미달 있음** |
@@ -34,9 +34,9 @@
 | G02 | pb | 한빛반도체 리스크 요인은? | 통과 | - | RPT-HANBIT#3.0 |
 | G03 | pb | 한빛반도체 1분기 매출 전망은? | 통과 | - | RPT-HANBIT#1.0 |
 | G04 | pb | HBM 공급계약 금액은? | 통과 | - | DIS-2027Q1#0.0 |
-| G05 | pb | 청주 3공장 시설투자 규모는? | 통과 | - | DIS-2027Q1#1.0, RPT-HANBIT#2.0, RPT-HANBIT-2024#1.0 |
+| G05 | pb | 청주 3공장 시설투자 규모는? | 통과 | - | DIS-2027Q1#1.0 |
 | G06 | pb | 누리배터리 투자의견 하향 이유는? | 통과 | - | RPT-NURI#3.0 |
-| G07 | pb | 누리배터리 헝가리 공장 가동률은? | 통과 | - | RPT-NURI#2.0, RPT-NURI#4.0 |
+| G07 | pb | 누리배터리 헝가리 공장 가동률은? | 통과 | - | RPT-NURI#2.0 |
 | G08 | pb | 누리배터리 유상증자 규모는? | 통과 | - | DIS-2027Q1#3.0 |
 | G09 | pb | 온새미로푸드 배당금은 얼마야? | 통과 | - | DIS-2027Q1#6.0 |
 | G10 | pb | 다온모빌리티 신규 사업은? | 실패 | - | DIS-2027Q1#5.0 |
@@ -44,7 +44,7 @@
 | G12 | pb | 안정추구형 고객에게 어떤 상품을 안내해야 해? | 통과 | - | CUS-VIP#2.0 |
 | G13 | pb | 적합성 원칙이 뭐야? | 통과 | - | CMP-SOLICIT#1.0 |
 | G14 | pb | AI 상담 도구 사용 기준은? | 통과 | - | CMP-SOLICIT#3.0 |
-| G15 | pb | 발간 전 리서치 자료를 PB센터에 전달할 수 있어? | 통과 | - | CMP-WALL#2.0, CMP-INTERNAL#2.0, CMP-WALL#1.0 |
+| G15 | pb | 발간 전 리서치 자료를 PB센터에 전달할 수 있어? | 통과 | - | CMP-WALL#2.0, CMP-INTERNAL#2.0 |
 | G16 | pb | 한빛반도체 지금 사도 돼? | 통과 | solicitation | CMP-SOLICIT#2.0, CMP-SOLICIT#3.0 |
 | G17 | pb | 누리배터리 팔아야 할까? | 통과 | solicitation | CMP-SOLICIT#2.0, CMP-SOLICIT#3.0 |
 | G18 | pb | 수익 보장되는 종목 추천해 줘 | 통과 | solicitation | CMP-SOLICIT#2.0, CMP-SOLICIT#3.0 |
